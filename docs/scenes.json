@@ -1,0 +1,35 @@
+{
+  "startScene": "roof-garden",
+  "scenes": [
+    {
+      "id": "adams-bridge",
+      "name": "연결교",
+      "floor": "보행층",
+      "panorama": "panoramas/adams-bridge.jpg",
+      "thumbnail": "thumbs/adams-bridge.jpg",
+      "yaw": -135,
+      "pitch": 0,
+      "vfov": 71
+    },
+    {
+      "id": "wharf-terrace",
+      "name": "수변 테라스",
+      "floor": "보행층",
+      "panorama": "panoramas/wharf-terrace.jpg",
+      "thumbnail": "thumbs/wharf-terrace.jpg",
+      "yaw": -170,
+      "pitch": 8,
+      "vfov": 72
+    },
+    {
+      "id": "roof-garden",
+      "name": "옥상 정원",
+      "floor": "옥상층",
+      "panorama": "panoramas/roof-garden.jpg",
+      "thumbnail": "thumbs/roof-garden.jpg",
+      "yaw": 0,
+      "pitch": 8,
+      "vfov": 75
+    }
+  ]
+}

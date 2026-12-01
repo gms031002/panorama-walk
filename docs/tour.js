@@ -1,0 +1,266 @@
+import { Panorama } from './panorama.js';
+
+const byId = id => document.getElementById(id);
+const navigation = byId('navigation');
+const picker = byId('picker');
+const floorButton = byId('floor-button');
+const placeButton = byId('place-button');
+const stage = byId('stage');
+const errorCard = byId('error-card');
+const IDLE_MS = 6500;
+let scenes = [];
+let startId;
+let selected;
+let pending;
+let idleTimer;
+let spinnerTimer;
+let keyboardInput = false;
+let retryAction;
+
+const panorama = new Panorama(stage, scene => {
+  if (pending || selected?.id !== scene.id) return;
+  showError("360° 화면이 중단되었습니다.", "다시 시도", () => navigate(scene.id, 'replace', true));
+});
+
+function closePicker(restoreFocus = false) {
+  if (picker.hidden) return;
+  const opener = picker.dataset.kind === 'floor' ? floorButton : placeButton;
+  picker.hidden = true;
+  picker.replaceChildren();
+  floorButton.setAttribute('aria-expanded', 'false');
+  placeButton.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) opener.focus({ preventScroll: true });
+}
+
+function wakeControls() {
+  navigation.removeAttribute('data-idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (!errorCard.hidden || pending || (keyboardInput && navigation.contains(document.activeElement))) return;
+    closePicker();
+    navigation.setAttribute('data-idle', '');
+  }, IDLE_MS);
+}
+
+function setThumbnail(container, scene) {
+  container.replaceChildren();
+  if (!scene.thumbnail) return;
+  const image = new Image();
+  image.alt = '';
+  image.decoding = 'async';
+  image.addEventListener('error', () => image.remove(), { once: true });
+  image.src = scene.thumbnail;
+  container.append(image);
+}
+
+function setSelection(scene) {
+  selected = scene;
+  byId('floor-name').textContent = scene.floor;
+  byId('place-name').textContent = scene.name;
+  floorButton.setAttribute('aria-label', '층 선택, 현재 ' + scene.floor);
+  placeButton.setAttribute('aria-label', '장소 선택, 현재 ' + scene.name);
+  setThumbnail(byId('place-image'), scene);
+  navigation.hidden = false;
+}
+
+function openPicker(kind) {
+  const wasOpen = !picker.hidden && picker.dataset.kind === kind;
+  closePicker();
+  wakeControls();
+  if (wasOpen || !selected) return;
+  const isFloor = kind === 'floor';
+  const opener = isFloor ? floorButton : placeButton;
+  const options = isFloor
+    ? [...new Set(scenes.map(scene => scene.floor))].map(floor => scenes.find(scene => scene.floor === floor))
+    : scenes;
+  picker.dataset.kind = kind;
+  picker.setAttribute('aria-label', isFloor ? '층 목록' : '장소 목록');
+  for (const scene of options) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'option';
+    const active = isFloor ? selected.floor === scene.floor : selected.id === scene.id;
+    if (active) button.setAttribute('aria-current', 'true');
+    if (isFloor) {
+      button.textContent = scene.floor;
+    } else {
+      const thumb = document.createElement('span');
+      thumb.className = 'thumb';
+      thumb.setAttribute('aria-hidden', 'true');
+      setThumbnail(thumb, scene);
+      const label = document.createElement('span');
+      label.className = 'option-label';
+      label.textContent = scene.name;
+      const floor = document.createElement('small');
+      floor.textContent = scene.floor;
+      label.append(floor);
+      button.append(thumb, label);
+    }
+    button.addEventListener('click', () => {
+      closePicker(keyboardInput);
+      if (!active || !errorCard.hidden) navigate(scene.id);
+    });
+    picker.append(button);
+  }
+  opener.setAttribute('aria-expanded', 'true');
+  picker.hidden = false;
+  if (keyboardInput) (picker.querySelector('[aria-current]') || picker.firstChild).focus();
+}
+
+function setBusy(busy) {
+  clearTimeout(spinnerTimer);
+  byId('spinner').hidden = true;
+  stage.setAttribute('aria-busy', String(busy));
+  if (busy) spinnerTimer = setTimeout(() => { byId('spinner').hidden = false; }, 240);
+}
+
+function showError(message, label, action) {
+  setBusy(false);
+  byId('error-message').textContent = message;
+  byId('retry').textContent = label;
+  retryAction = action;
+  const previous = panorama.current;
+  byId('return-scene').hidden = !previous || previous.lost || previous.scene.id === selected?.id;
+  errorCard.hidden = false;
+  wakeControls();
+}
+
+function updateAddress(id, mode) {
+  const url = new URL(location.href);
+  if (url.searchParams.get('scene') === id) return;
+  url.searchParams.set('scene', id);
+  if (mode === 'push') history.pushState(null, '', url);
+  else history.replaceState(null, '', url);
+}
+
+async function navigate(id, mode = 'push', force = false) {
+  pending?.abort();
+  pending = null;
+  closePicker();
+  errorCard.hidden = true;
+  wakeControls();
+  const scene = scenes.find(item => item.id === id);
+  if (!scene) {
+    showError("등록되지 않은 장소 주소입니다.", "시작 장소 열기", () => navigate(startId, 'replace'));
+    return;
+  }
+  updateAddress(id, mode);
+  setSelection(scene);
+  byId('announcement').textContent = '';
+  if (panorama.current?.scene.id === id && !panorama.current.lost && !force) {
+    setBusy(false);
+    return;
+  }
+  const controller = new AbortController();
+  pending = controller;
+  const timer = setTimeout(() => controller.abort(), 35000);
+  setBusy(true);
+  byId('announcement').textContent = scene.name + ' 불러오는 중';
+  try {
+    await panorama.show(scene, controller.signal);
+    if (pending === controller) byId('announcement').textContent = scene.floor + ', ' + scene.name;
+  } catch (error) {
+    if (pending !== controller) return;
+    const message = controller.signal.aborted ? "불러오기가 지연되었습니다. 연결을 확인해 주세요."
+      : error instanceof TypeError ? "사진을 불러오지 못했습니다. 연결을 확인해 주세요." : error.message;
+    byId('announcement').textContent = '';
+    showError(scene.name + ' 관람을 열 수 없습니다. ' + message, "다시 시도", () => navigate(id, 'replace', true));
+  } finally {
+    clearTimeout(timer);
+    if (pending === controller) {
+      pending = null;
+      setBusy(false);
+      wakeControls();
+    }
+  }
+}
+
+function localJpg(path, folder) {
+  if (typeof path !== 'string' || !path.startsWith(folder + '/') || !/\.jpe?g$/i.test(path)) {
+    throw new Error('JPG 경로 오류');
+  }
+  const parts = path.split('/');
+  if (parts.some(part => !part || part === '.' || part === '..' || part.includes('\\'))) throw new Error('경로 오류');
+  return parts.map(encodeURIComponent).join('/');
+}
+
+function readCatalog(data) {
+  if (!Array.isArray(data.scenes) || !data.scenes.length) throw new Error('장소 목록 오류');
+  const ids = new Set();
+  const entries = data.scenes.map(scene => {
+    if (typeof scene.id !== 'string' || !/^[a-z0-9][a-z0-9_-]*$/.test(scene.id) || ids.has(scene.id)) {
+      throw new Error('장소 ID 오류');
+    }
+    ids.add(scene.id);
+    if (typeof scene.name !== 'string' || !scene.name.trim() || typeof scene.floor !== 'string' || !scene.floor.trim()) {
+      throw new Error('장소 이름 또는 층 누락');
+    }
+    const { yaw = 0, pitch = 0, vfov = 72 } = scene;
+    if (![yaw, pitch, vfov].every(Number.isFinite) || pitch < -90 || pitch > 90 || vfov < 28 || vfov > 100) {
+      throw new Error('초기 시야 설정 오류');
+    }
+    return { ...scene, yaw, pitch, vfov, panorama: localJpg(scene.panorama, 'panoramas'),
+      thumbnail: scene.thumbnail ? localJpg(scene.thumbnail, 'thumbs') : null };
+  });
+  const first = data.startScene ?? entries[0].id;
+  if (!ids.has(first)) throw new Error('시작 장소 ID 오류');
+  scenes = entries;
+  startId = first;
+}
+
+function followAddress() {
+  const id = new URL(location.href).searchParams.get('scene') ?? startId;
+  navigate(id, 'replace');
+}
+
+async function start() {
+  errorCard.hidden = true;
+  setBusy(true);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch('./scenes.json', { signal: controller.signal, cache: 'no-cache' });
+    if (!response.ok) throw new Error('목록 다운로드 오류');
+    readCatalog(await response.json());
+    setSelection(scenes.find(scene => scene.id === startId));
+    followAddress();
+  } catch {
+    showError("장소 목록을 읽을 수 없습니다. 연결과 scenes.json 파일을 확인해 주세요.", "다시 시도", start);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+floorButton.addEventListener('click', () => openPicker('floor'));
+placeButton.addEventListener('click', () => openPicker('place'));
+byId('retry').addEventListener('click', () => retryAction?.());
+byId('return-scene').addEventListener('click', () => navigate(panorama.current.scene.id, 'replace'));
+window.addEventListener('popstate', () => { if (scenes.length) followAddress(); });
+document.addEventListener('pointerdown', event => {
+  keyboardInput = false;
+  if (!navigation.contains(event.target)) closePicker();
+  wakeControls();
+}, { capture: true, passive: true });
+for (const type of ['pointermove', 'pointerup', 'wheel']) {
+  document.addEventListener(type, wakeControls, { passive: true });
+}
+document.addEventListener('keydown', event => {
+  keyboardInput = true;
+  wakeControls();
+  if (event.key === 'Escape') closePicker(true);
+  if (!picker.hidden && ['ArrowDown', 'ArrowUp'].includes(event.key) && picker.contains(document.activeElement)) {
+    event.preventDefault();
+    const options = [...picker.children];
+    const index = options.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1);
+    options[(index + options.length) % options.length].focus();
+  }
+});
+navigation.addEventListener('focusin', wakeControls);
+navigation.addEventListener('focusout', event => {
+  if (keyboardInput && !navigation.contains(event.relatedTarget)) {
+    closePicker();
+    wakeControls();
+  }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeControls(); });
+start();
