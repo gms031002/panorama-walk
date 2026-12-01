@@ -2,6 +2,8 @@
 
 설계 패널의 QR로 특정 관람 지점을 여는 모바일 파노라마 뷰어다. 손가락으로 끌어 둘러보고 두 손가락으로 확대·축소한다. 하단의 층·장소 버튼은 6.5초 뒤에 숨겨지며 화면을 터치하면 다시 나타난다.
 
+[공개 360° 관람 열기](https://gms031002.github.io/panorama-walk/)
+
 ## 로컬 실행
 
 저장소 루트에서 아래 명령을 실행하고 `http://127.0.0.1:8000/`을 연다. Windows에서는 `python` 대신 `py`도 사용할 수 있다. 이 주소는 서버를 실행한 컴퓨터에서 사용한다.
@@ -18,10 +20,10 @@ Twinmotion에서 내보낸 단안 360°×180° JPG(가로세로 2:1)를 `docs/pa
 
 GitHub 저장소의 **Settings → Pages → Deploy from a branch**에서 `main`과 `/docs`를 선택한다. 코드와 사진을 같은 경로에 두기 때문에 별도 빌드나 서버 프로그램이 필요하지 않다. [GitHub Pages 배포 안내](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site#publishing-from-a-branch)
 
-아래 인수를 Pages에 표시된 실제 HTTPS 주소로 바꿔 실행한다. `qrcodes/`에 장소별 인쇄용 SVG와 주소 목록 `links.csv`가 생성된다. 사진을 교체할 때 사이트 주소와 `id`를 유지하면 기존 인쇄물을 계속 쓸 수 있다. [QR 생성 스크립트](scripts/make_qr.py)
+아래 명령을 실행하면 이 사이트에 연결되는 장소별 인쇄용 SVG와 주소 목록 `links.csv`가 `qrcodes/`에 생성된다. 사진을 교체할 때 사이트 주소와 `id`를 유지하면 기존 인쇄물을 계속 쓸 수 있다. [QR 생성 스크립트](scripts/make_qr.py)
 
 ```sh
-python scripts/make_qr.py "https://YOUR-ACCOUNT.github.io/YOUR-REPO/"
+python scripts/make_qr.py "https://gms031002.github.io/panorama-walk/"
 ```
 
 ## 예시 사진과 라이선스
