@@ -8,7 +8,9 @@ const placeButton = byId('place-button');
 const stage = byId('stage');
 const errorCard = byId('error-card');
 const IDLE_MS = 6500;
+const sceneIdPattern = /^[a-z0-9][a-z0-9_-]*$/;
 let scenes = [];
+let aliases = new Map();
 let startId;
 let selected;
 let pending;
@@ -188,7 +190,7 @@ function readCatalog(data) {
   if (!Array.isArray(data.scenes) || !data.scenes.length) throw new Error('장소 목록 오류');
   const ids = new Set();
   const entries = data.scenes.map(scene => {
-    if (typeof scene.id !== 'string' || !/^[a-z0-9][a-z0-9_-]*$/.test(scene.id) || ids.has(scene.id)) {
+    if (typeof scene.id !== 'string' || !sceneIdPattern.test(scene.id) || ids.has(scene.id)) {
       throw new Error('장소 ID 오류');
     }
     ids.add(scene.id);
@@ -204,13 +206,20 @@ function readCatalog(data) {
   });
   const first = data.startScene ?? entries[0].id;
   if (!ids.has(first)) throw new Error('시작 장소 ID 오류');
+  const previousAddresses = new Map(Object.entries(data.aliases ?? {}));
+  for (const [oldId, currentId] of previousAddresses) {
+    if (!sceneIdPattern.test(oldId) || ids.has(oldId) || !ids.has(currentId)) {
+      throw new Error('이전 관람 주소 설정 오류');
+    }
+  }
   scenes = entries;
+  aliases = previousAddresses;
   startId = first;
 }
 
 function followAddress() {
   const id = new URL(location.href).searchParams.get('scene') ?? startId;
-  navigate(id, 'replace');
+  navigate(aliases.get(id) ?? id, 'replace');
 }
 
 async function start() {

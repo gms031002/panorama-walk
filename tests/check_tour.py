@@ -1,4 +1,4 @@
-"""Exercise the shipped sample tour over local HTTP under a project subpath."""
+"""Exercise the published tour over local HTTP under a project subpath."""
 
 import argparse
 import csv
@@ -12,7 +12,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import zxingcpp
 from PIL import Image, ImageStat
@@ -203,6 +203,14 @@ def test_qr(page, base):
             loaded(page, scene)
 
 
+def test_previous_addresses(page, base):
+    for old_id, current_id in CATALOG.get("aliases", {}).items():
+        scene = next(item for item in SCENES if item["id"] == current_id)
+        page.goto(base + "?utm_source=panel&scene=" + old_id)
+        loaded(page, scene)
+        assert parse_qs(urlsplit(page.url).query) == {"utm_source": ["panel"], "scene": [current_id]}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--browser", choices=("chromium", "webkit"), default="chromium")
@@ -224,7 +232,8 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 print(args.browser, browser.version, flush=True)
                 for check, params in [(test_navigation, (base,)), (test_gestures, (args.browser,)),
-                                      (test_failures, (base,)), (test_fast_switch, ()), (test_qr, (base,))]:
+                                      (test_failures, (base,)), (test_fast_switch, ()), (test_qr, (base,)),
+                                      (test_previous_addresses, (base,))]:
                     check(page, *params)
                     print("PASS", check.__name__, flush=True)
                 assert not errors, errors

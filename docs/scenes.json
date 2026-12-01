@@ -1,35 +1,60 @@
 {
-  "startScene": "roof-garden",
+  "startScene": "street-facade",
+  "aliases": {
+    "roof-garden": "street-facade",
+    "adams-bridge": "piloti",
+    "wharf-terrace": "cafe-terraces"
+  },
   "scenes": [
     {
-      "id": "adams-bridge",
-      "name": "연결교",
-      "floor": "보행층",
-      "panorama": "panoramas/adams-bridge.jpg",
-      "thumbnail": "thumbs/adams-bridge.jpg",
-      "yaw": -135,
-      "pitch": 0,
-      "vfov": 71
+      "id": "street-facade",
+      "name": "거리 전경",
+      "floor": "외부",
+      "panorama": "panoramas/c07-street-facade.jpg",
+      "thumbnail": "thumbs/c07-street-facade.jpg",
+      "yaw": -3,
+      "pitch": 10,
+      "vfov": 82
     },
     {
-      "id": "wharf-terrace",
-      "name": "수변 테라스",
-      "floor": "보행층",
-      "panorama": "panoramas/wharf-terrace.jpg",
-      "thumbnail": "thumbs/wharf-terrace.jpg",
-      "yaw": -170,
-      "pitch": 8,
-      "vfov": 72
+      "id": "piloti",
+      "name": "필로티 앞",
+      "floor": "1층",
+      "panorama": "panoramas/c07-piloti.jpg",
+      "thumbnail": "thumbs/c07-piloti.jpg",
+      "yaw": 3,
+      "pitch": 7,
+      "vfov": 78
     },
     {
-      "id": "roof-garden",
-      "name": "옥상 정원",
-      "floor": "옥상층",
-      "panorama": "panoramas/roof-garden.jpg",
-      "thumbnail": "thumbs/roof-garden.jpg",
-      "yaw": 0,
-      "pitch": 8,
-      "vfov": 75
+      "id": "cafe-terraces",
+      "name": "카페 계단 좌석",
+      "floor": "1층",
+      "panorama": "panoramas/c07-cafe-terraces.jpg",
+      "thumbnail": "thumbs/c07-cafe-terraces.jpg",
+      "yaw": 18,
+      "pitch": -14,
+      "vfov": 80
+    },
+    {
+      "id": "cafe-lounge",
+      "name": "카페 라운지",
+      "floor": "2층",
+      "panorama": "panoramas/c07-cafe-lounge.jpg",
+      "thumbnail": "thumbs/c07-cafe-lounge.jpg",
+      "yaw": 3,
+      "pitch": -6,
+      "vfov": 84
+    },
+    {
+      "id": "honors-gallery",
+      "name": "명예 작품전",
+      "floor": "계단참",
+      "panorama": "panoramas/c07-honors-gallery.jpg",
+      "thumbnail": "thumbs/c07-honors-gallery.jpg",
+      "yaw": -17,
+      "pitch": -2,
+      "vfov": 79
     }
   ]
 }
