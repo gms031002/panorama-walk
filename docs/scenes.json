@@ -71,47 +71,43 @@
     },
     {
       "id": "shared-art-studio",
-      "available": false,
       "name": "공동 미술 작업실",
       "floor": "4층",
       "panorama": "panoramas/c07-shared-art-studio.jpg",
       "thumbnail": "thumbs/c07-shared-art-studio.jpg",
-      "yaw": 0,
-      "pitch": 0,
-      "vfov": 79
+      "yaw": 108,
+      "pitch": -5,
+      "vfov": 78
     },
     {
       "id": "open-terrace",
-      "available": false,
       "name": "외부공간",
       "floor": "4층",
       "panorama": "panoramas/c07-open-terrace.jpg",
       "thumbnail": "thumbs/c07-open-terrace.jpg",
-      "yaw": 0,
-      "pitch": 0,
-      "vfov": 82
+      "yaw": 141,
+      "pitch": -5,
+      "vfov": 83
     },
     {
       "id": "advanced-studio",
-      "available": false,
       "name": "심화 실기·전시",
       "floor": "5층",
       "panorama": "panoramas/c07-advanced-studio.jpg",
       "thumbnail": "thumbs/c07-advanced-studio.jpg",
-      "yaw": 0,
-      "pitch": 0,
-      "vfov": 79
+      "yaw": -117,
+      "pitch": -9,
+      "vfov": 82
     },
     {
       "id": "digital-design-studio",
-      "available": false,
       "name": "디지털 디자인실",
       "floor": "5층",
       "panorama": "panoramas/c07-digital-design-studio.jpg",
       "thumbnail": "thumbs/c07-digital-design-studio.jpg",
-      "yaw": 0,
-      "pitch": 0,
-      "vfov": 79
+      "yaw": -128,
+      "pitch": -12,
+      "vfov": 84
     }
   ]
 }

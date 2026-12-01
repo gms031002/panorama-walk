@@ -53,6 +53,7 @@ def check_view(page, scene):
         expect(page.locator("#stage")).to_be_hidden()
         expect(page.locator("#error-card")).to_be_hidden()
         expect(page.locator("#navigation")).to_be_visible()
+    assert page.locator("#place-name").evaluate("el => el.clientWidth + 1 >= el.scrollWidth"), scene["name"]
 
 
 def tap_page(page):
@@ -77,6 +78,8 @@ def test_floor_views(page, base):
     assert list(groups) == ["1층", "2층", "3층", "4층", "5층"]
     assert [s["name"] for s in groups["1층"]] == ["주차장", "건물 입구"]
     assert [s["name"] for s in groups["2층"]] == ["카페", "명예 전시장"]
+    previous_size = page.viewport_size
+    page.set_viewport_size({"width": 320, "height": 568})
     page.goto(base)
     loaded(page, FIRST)
     for floor, entries in groups.items():
@@ -98,6 +101,7 @@ def test_floor_views(page, base):
         page.locator("#place-button").tap()
     pick(page, FIRST)
     check_view(page, FIRST)
+    page.set_viewport_size(previous_size)
 
 
 def test_navigation(page, base):

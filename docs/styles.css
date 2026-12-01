@@ -233,8 +233,9 @@ button:focus-visible { outline: 3px solid #4789dd; outline-offset: 2px; }
   .picker { max-height: calc(100dvh - 100px - env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 350px) {
-  .dock button { gap: 7px; }
+  .dock button { gap: 5px; }
   .floor-control { padding-inline: 7px; }
+  .place-control { padding-inline-end: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .projection.arriving, .spinner { animation: none; }

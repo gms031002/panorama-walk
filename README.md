@@ -16,12 +16,12 @@
 | 3층 | [회화실](https://gms031002.github.io/panorama-walk/?scene=painting-studio) | 평면 뷰 374088, 실 374900 | Panorama9 |
 | 4층 | [공동 미술 작업실](https://gms031002.github.io/panorama-walk/?scene=shared-art-studio) | 평면 뷰 369901의 ‘공동 미술 작업실’ 표기 | Panorama10 |
 | 4층 | [외부공간](https://gms031002.github.io/panorama-walk/?scene=open-terrace) | 같은 평면의 ‘외부공간’ 표기, 테라스 유리 경계 바깥 | Panorama11 |
-| 5층 | [심화 실기·전시](https://gms031002.github.io/panorama-walk/?scene=advanced-studio) | 평면 뷰 369911, 실 378005 | Panorama12 |
+| 5층 | [심화 실기·전시](https://gms031002.github.io/panorama-walk/?scene=advanced-studio) | 평면 뷰 369911, 실 378005. 공동 작업대 383481 중심에서 3.3m 떨어진 통로 | Panorama12 |
 | 5층 | [디지털 디자인실](https://gms031002.github.io/panorama-walk/?scene=digital-design-studio) | 같은 평면, 실 378006 | Panorama13 |
 
 1·2층 메뉴 이름은 설계자가 지정한 표기를 따른다. 3~5층은 C07 설계 자료에 있는 실명과 평면 표기로 선정했다. 새 관람점 여덟 개는 `C07_v36_Facade_Grid_4K`의 관람용 사본 `C07_360_Floors.tm`에 배치했다. 각 층 기준면에서 카메라까지의 높이는 1.55m다. 미디어 번호는 Twinmotion의 **Media → Panorama**에서 확인할 수 있다. 검토 범위는 모델과 설계 평면이며 현장 실측은 포함하지 않았다. [웹용 구면 이미지](docs/panoramas/)
 
-현재 1~3층 여섯 지점의 사진을 관람할 수 있다. 4·5층 네 지점은 관람용 모델에 카메라가 배치되어 있다. 사진을 준비하는 동안 해당 주소에는 준비 상태를 표시한다. JPG를 넣은 뒤 그 지점의 `available: false`를 제거하면 같은 QR에서 바로 관람할 수 있다. [층별 공개 상태](docs/scenes.json)
+1~3층 여섯 지점은 Twinmotion의 파노라마 내보내기로 출력했다. 4·5층은 표에 적힌 각 카메라 위치에서 수평 화각 90°로 앞·뒤·좌·우·천장·바닥을 각각 촬영했다. 여섯 면의 노출을 맞추고 전체 구면으로 투영해 4096×2048 JPG를 만들었다. 각 뷰는 화면을 돌려 위아래까지 둘러볼 수 있다. [웹에 적용한 사진](docs/panoramas/) · [Twinmotion 뷰포트 캡처 단축키](https://dev.epicgames.com/documentation/en-us/twinmotion/keyboard-and-mouse-shortcuts-in-twinmotion)
 
 ## 로컬 실행
 
@@ -45,6 +45,8 @@ py -m http.server 8000 --bind 0.0.0.0 --directory docs
 
 다른 층을 선택하면 그 층의 첫 지점이 열린다. 같은 층의 지점은 `scenes` 배열에서 이웃하게 배치하고 원하는 메뉴 순서대로 적는다. 고화질 이미지는 해당 지점을 선택할 때만 불러온다. 새 사진이 준비되면 페이드로 전환한다. 사진 누락·손상·잘못된 비율에는 재시도와 복구 버튼이 표시된다. [장면 이동과 오류 처리](docs/tour.js) · [구면 투영과 터치 조작](docs/panorama.js)
 
+새 관람 지점의 QR을 미리 인쇄할 때는 그 지점에 `"available": false`를 넣으면 준비 중 안내가 뜬다. JPG를 올린 뒤 이 항목을 지우면 같은 QR로 사진을 볼 수 있다. [층과 뷰 설정 파일](docs/scenes.json)
+
 ## GitHub Pages 배포
 
 1. 공개 저장소에 `docs/index.html`, `docs/scenes.json`, `docs/.nojekyll`, 뷰어 코드, 사진과 라이브러리를 포함한 `docs/`를 올린다.
@@ -52,6 +54,8 @@ py -m http.server 8000 --bind 0.0.0.0 --directory docs
 3. Pages의 **Visit site**에서 기본 주소와 `?scene=장소ID` 주소를 연다. 관람에 필요한 코드는 정적 HTML·CSS·JavaScript이며 별도 빌드, 백엔드, 데이터베이스가 필요하지 않다. [현재 공개 저장소](https://github.com/gms031002/panorama-walk)
 
 ## 설계 패널용 QR
+
+현재 공개 주소용 ZIP에는 열 곳의 인쇄용 SVG, 미리보기용 PNG와 층·뷰·주소 대응표가 들어 있다. [패널용 QR 10개 다운로드](https://gms031002.github.io/panorama-walk/downloads/panorama-panel-qr.zip)
 
 프로젝트 폴더에서 실행하면 `qrcodes/`에 장소별 인쇄용 SVG와 장소·주소 대응표 `links.csv`가 생성된다. 벡터 QR은 가로세로 비율과 흰 여백을 유지해 패널에 배치한다. `--out 경로`로 출력 위치를 정할 수 있다. [QR 생성 스크립트](scripts/make_qr.py)
 
