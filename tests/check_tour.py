@@ -24,7 +24,7 @@ CATALOG = json.loads((ROOT / "docs" / "scenes.json").read_text(encoding="utf-8")
 SCENES = CATALOG["scenes"]
 FIRST = next(scene for scene in SCENES if scene["id"] == CATALOG["startScene"])
 OTHER = next(scene for scene in SCENES if scene["floor"] != FIRST["floor"])
-THIRD = next(scene for scene in SCENES if scene["id"] not in (FIRST["id"], OTHER["id"]))
+THIRD = next(scene for scene in SCENES if scene["floor"] == OTHER["floor"] and scene != OTHER)
 CAMERA = """() => {
   const canvas = [...document.querySelectorAll('#stage canvas')].at(-1);
   const gl = canvas.getContext('experimental-webgl');
@@ -44,14 +44,60 @@ def loaded(page, scene):
     expect(page.locator("#error-card")).to_be_hidden()
 
 
+def check_view(page, scene):
+    if scene.get("available", True):
+        loaded(page, scene)
+        expect(page.locator("#planned-view")).to_be_hidden()
+    else:
+        expect(page.locator("#planned-view")).to_contain_text(scene["floor"] + " " + scene["name"])
+        expect(page.locator("#stage")).to_be_hidden()
+        expect(page.locator("#error-card")).to_be_hidden()
+        expect(page.locator("#navigation")).to_be_visible()
+
+
 def tap_page(page):
     page.touchscreen.tap(32, 90)
 
 
 def pick(page, scene):
     tap_page(page)
+    if page.locator("#floor-name").inner_text() != scene["floor"]:
+        page.locator("#floor-button").tap()
+        page.get_by_role("button", name=scene["floor"], exact=True).tap()
+        if page.locator("#place-name").inner_text() == scene["name"]:
+            return
     page.locator("#place-button").tap()
-    page.locator("#picker button").filter(has_text=scene["name"]).tap()
+    page.locator("#picker").get_by_role("button", name=scene["name"], exact=True).tap()
+
+
+def test_floor_views(page, base):
+    groups = {}
+    for scene in SCENES:
+        groups.setdefault(scene["floor"], []).append(scene)
+    assert list(groups) == ["1층", "2층", "3층", "4층", "5층"]
+    assert [s["name"] for s in groups["1층"]] == ["주차장", "건물 입구"]
+    assert [s["name"] for s in groups["2층"]] == ["카페", "명예 전시장"]
+    page.goto(base)
+    loaded(page, FIRST)
+    for floor, entries in groups.items():
+        tap_page(page)
+        page.locator("#floor-button").tap()
+        expect(page.locator("#picker button")).to_have_text(list(groups))
+        page.locator("#picker").get_by_role("button", name=floor, exact=True).tap()
+        if floor != FIRST["floor"]:
+            check_view(page, entries[0])
+        page.locator("#place-button").tap()
+        expect(page.locator("#picker")).to_have_attribute("aria-label", floor + " 뷰 목록")
+        expect(page.locator("#picker button")).to_have_text([s["name"] for s in entries])
+        page.locator("#picker").get_by_role("button", name=entries[-1]["name"], exact=True).tap()
+        check_view(page, entries[-1])
+        expect(page.locator("#floor-name")).to_have_text(floor)
+        tap_page(page)
+        page.locator("#place-button").tap()
+        expect(page.locator("#picker [aria-current]")).to_have_text(entries[-1]["name"])
+        page.locator("#place-button").tap()
+    pick(page, FIRST)
+    check_view(page, FIRST)
 
 
 def test_navigation(page, base):
@@ -200,7 +246,7 @@ def test_qr(page, base):
             decoded = zxingcpp.read_barcode(image)
             assert decoded and decoded.text == url == base + "?scene=" + scene["id"]
             page.goto(decoded.text)
-            loaded(page, scene)
+            check_view(page, scene)
 
 
 def test_previous_addresses(page, base):
@@ -232,7 +278,7 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 print(args.browser, browser.version, flush=True)
                 for check, params in [(test_navigation, (base,)), (test_gestures, (args.browser,)),
-                                      (test_failures, (base,)), (test_fast_switch, ()), (test_qr, (base,)),
+                                      (test_failures, (base,)), (test_fast_switch, ()), (test_floor_views, (base,)), (test_qr, (base,)),
                                       (test_previous_addresses, (base,))]:
                     check(page, *params)
                     print("PASS", check.__name__, flush=True)

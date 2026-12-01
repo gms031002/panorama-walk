@@ -1,44 +1,37 @@
 {
-  "startScene": "street-facade",
+  "startScene": "entrance",
   "aliases": {
-    "roof-garden": "street-facade",
-    "adams-bridge": "piloti",
-    "wharf-terrace": "cafe-terraces"
+    "street-facade": "entrance",
+    "piloti": "parking",
+    "cafe-terraces": "cafe-lounge",
+    "roof-garden": "entrance",
+    "adams-bridge": "parking",
+    "wharf-terrace": "cafe-lounge"
   },
   "scenes": [
     {
-      "id": "street-facade",
-      "name": "거리 전경",
-      "floor": "외부",
-      "panorama": "panoramas/c07-street-facade.jpg",
-      "thumbnail": "thumbs/c07-street-facade.jpg",
-      "yaw": -3,
-      "pitch": 10,
-      "vfov": 82
-    },
-    {
-      "id": "piloti",
-      "name": "필로티 앞",
+      "id": "parking",
+      "name": "주차장",
       "floor": "1층",
-      "panorama": "panoramas/c07-piloti.jpg",
-      "thumbnail": "thumbs/c07-piloti.jpg",
-      "yaw": 3,
-      "pitch": 7,
-      "vfov": 78
-    },
-    {
-      "id": "cafe-terraces",
-      "name": "카페 계단 좌석",
-      "floor": "1층",
-      "panorama": "panoramas/c07-cafe-terraces.jpg",
-      "thumbnail": "thumbs/c07-cafe-terraces.jpg",
-      "yaw": 18,
-      "pitch": -14,
+      "panorama": "panoramas/c07-parking.jpg",
+      "thumbnail": "thumbs/c07-parking.jpg",
+      "yaw": -126,
+      "pitch": -4,
       "vfov": 80
     },
     {
+      "id": "entrance",
+      "name": "건물 입구",
+      "floor": "1층",
+      "panorama": "panoramas/c07-entrance.jpg",
+      "thumbnail": "thumbs/c07-entrance.jpg",
+      "yaw": 32,
+      "pitch": 0,
+      "vfov": 84
+    },
+    {
       "id": "cafe-lounge",
-      "name": "카페 라운지",
+      "name": "카페",
       "floor": "2층",
       "panorama": "panoramas/c07-cafe-lounge.jpg",
       "thumbnail": "thumbs/c07-cafe-lounge.jpg",
@@ -48,12 +41,76 @@
     },
     {
       "id": "honors-gallery",
-      "name": "명예 작품전",
-      "floor": "계단참",
+      "name": "명예 전시장",
+      "floor": "2층",
       "panorama": "panoramas/c07-honors-gallery.jpg",
       "thumbnail": "thumbs/c07-honors-gallery.jpg",
       "yaw": -17,
       "pitch": -2,
+      "vfov": 79
+    },
+    {
+      "id": "drawing-studio",
+      "name": "소묘실",
+      "floor": "3층",
+      "panorama": "panoramas/c07-drawing-studio.jpg",
+      "thumbnail": "thumbs/c07-drawing-studio.jpg",
+      "yaw": -39,
+      "pitch": -6,
+      "vfov": 80
+    },
+    {
+      "id": "painting-studio",
+      "name": "회화실",
+      "floor": "3층",
+      "panorama": "panoramas/c07-painting-studio.jpg",
+      "thumbnail": "thumbs/c07-painting-studio.jpg",
+      "yaw": 34,
+      "pitch": -4,
+      "vfov": 82
+    },
+    {
+      "id": "shared-art-studio",
+      "available": false,
+      "name": "공동 미술 작업실",
+      "floor": "4층",
+      "panorama": "panoramas/c07-shared-art-studio.jpg",
+      "thumbnail": "thumbs/c07-shared-art-studio.jpg",
+      "yaw": 0,
+      "pitch": 0,
+      "vfov": 79
+    },
+    {
+      "id": "open-terrace",
+      "available": false,
+      "name": "외부공간",
+      "floor": "4층",
+      "panorama": "panoramas/c07-open-terrace.jpg",
+      "thumbnail": "thumbs/c07-open-terrace.jpg",
+      "yaw": 0,
+      "pitch": 0,
+      "vfov": 82
+    },
+    {
+      "id": "advanced-studio",
+      "available": false,
+      "name": "심화 실기·전시",
+      "floor": "5층",
+      "panorama": "panoramas/c07-advanced-studio.jpg",
+      "thumbnail": "thumbs/c07-advanced-studio.jpg",
+      "yaw": 0,
+      "pitch": 0,
+      "vfov": 79
+    },
+    {
+      "id": "digital-design-studio",
+      "available": false,
+      "name": "디지털 디자인실",
+      "floor": "5층",
+      "panorama": "panoramas/c07-digital-design-studio.jpg",
+      "thumbnail": "thumbs/c07-digital-design-studio.jpg",
+      "yaw": 0,
+      "pitch": 0,
       "vfov": 79
     }
   ]

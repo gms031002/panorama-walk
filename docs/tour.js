@@ -7,6 +7,7 @@ const floorButton = byId('floor-button');
 const placeButton = byId('place-button');
 const stage = byId('stage');
 const errorCard = byId('error-card');
+const plannedNotice = byId('planned-view');
 const IDLE_MS = 6500;
 const sceneIdPattern = /^[a-z0-9][a-z0-9_-]*$/;
 let scenes = [];
@@ -38,7 +39,7 @@ function wakeControls() {
   navigation.removeAttribute('data-idle');
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if (!errorCard.hidden || pending || (keyboardInput && navigation.contains(document.activeElement))) return;
+    if (!errorCard.hidden || !plannedNotice.hidden || pending || (keyboardInput && navigation.contains(document.activeElement))) return;
     closePicker();
     navigation.setAttribute('data-idle', '');
   }, IDLE_MS);
@@ -60,7 +61,7 @@ function setSelection(scene) {
   byId('floor-name').textContent = scene.floor;
   byId('place-name').textContent = scene.name;
   floorButton.setAttribute('aria-label', '층 선택, 현재 ' + scene.floor);
-  placeButton.setAttribute('aria-label', '장소 선택, 현재 ' + scene.name);
+  placeButton.setAttribute('aria-label', scene.floor + ' 뷰 선택, 현재 ' + scene.name);
   setThumbnail(byId('place-image'), scene);
   navigation.hidden = false;
 }
@@ -74,9 +75,9 @@ function openPicker(kind) {
   const opener = isFloor ? floorButton : placeButton;
   const options = isFloor
     ? [...new Set(scenes.map(scene => scene.floor))].map(floor => scenes.find(scene => scene.floor === floor))
-    : scenes;
+    : scenes.filter(scene => scene.floor === selected.floor);
   picker.dataset.kind = kind;
-  picker.setAttribute('aria-label', isFloor ? '층 목록' : '장소 목록');
+  picker.setAttribute('aria-label', isFloor ? '층 목록' : selected.floor + ' 뷰 목록');
   for (const scene of options) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -91,11 +92,7 @@ function openPicker(kind) {
       thumb.setAttribute('aria-hidden', 'true');
       setThumbnail(thumb, scene);
       const label = document.createElement('span');
-      label.className = 'option-label';
       label.textContent = scene.name;
-      const floor = document.createElement('small');
-      floor.textContent = scene.floor;
-      label.append(floor);
       button.append(thumb, label);
     }
     button.addEventListener('click', () => {
@@ -140,6 +137,8 @@ async function navigate(id, mode = 'push', force = false) {
   pending = null;
   closePicker();
   errorCard.hidden = true;
+  plannedNotice.hidden = true;
+  stage.hidden = false;
   wakeControls();
   const scene = scenes.find(item => item.id === id);
   if (!scene) {
@@ -149,6 +148,13 @@ async function navigate(id, mode = 'push', force = false) {
   updateAddress(id, mode);
   setSelection(scene);
   byId('announcement').textContent = '';
+  if (scene.available === false) {
+    setBusy(false);
+    stage.hidden = true;
+    plannedNotice.textContent = scene.floor + ' ' + scene.name + ' 파노라마를 준비하고 있습니다.';
+    plannedNotice.hidden = false;
+    return;
+  }
   if (panorama.current?.scene.id === id && !panorama.current.lost && !force) {
     setBusy(false);
     return;
@@ -201,6 +207,7 @@ function readCatalog(data) {
     if (![yaw, pitch, vfov].every(Number.isFinite) || pitch < -90 || pitch > 90 || vfov < 28 || vfov > 100) {
       throw new Error('초기 시야 설정 오류');
     }
+    if (scene.available === false) return { ...scene, yaw, pitch, vfov, panorama: null, thumbnail: null };
     return { ...scene, yaw, pitch, vfov, panorama: localJpg(scene.panorama, 'panoramas'),
       thumbnail: scene.thumbnail ? localJpg(scene.thumbnail, 'thumbs') : null };
   });
