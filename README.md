@@ -6,20 +6,22 @@
 
 하단의 **층**에서 1~5층을 선택하면 **뷰**에는 그 층의 관람 지점만 표시된다. 첫 접속은 1층 건물 입구에서 시작한다. 설계 패널에서 개별 QR을 스캔하면 지정된 층과 뷰가 함께 열린다. [층·뷰·초기 시야 설정](docs/scenes.json)
 
-| 층 | 뷰 | 모델에서 확인한 위치 | Twinmotion 미디어 |
+| 층 | 뷰 | 촬영 기준이 된 저장 뷰 또는 평면 | Twinmotion 파노라마 |
 | --- | --- | --- | --- |
-| 1층 | [주차장](https://gms031002.github.io/panorama-walk/?scene=parking) | 평면 뷰 312의 주차 구획, 요소 383408·383409·453092·453093·453104 | Panorama6 |
-| 1층 | [건물 입구](https://gms031002.github.io/panorama-walk/?scene=entrance) | 1층 유리 양여닫이 출입문 382495와 캐노피 381989 앞 | Panorama7 |
-| 2층 | [카페](https://gms031002.github.io/panorama-walk/?scene=cafe-lounge) | 카페의 창가 테이블, 저장 카메라 `C07_Cafe_2F_Oak_Lounge` | Panorama3 |
-| 2층 | [명예 전시장](https://gms031002.github.io/panorama-walk/?scene=honors-gallery) | 상부 계단참 전시 벽, 저장 카메라 `C07_Honors_Gallery_Upper_Landing` | Panorama4 |
-| 3층 | [소묘실](https://gms031002.github.io/panorama-walk/?scene=drawing-studio) | 평면 뷰 374088, 실 374899 | Panorama8 |
-| 3층 | [회화실](https://gms031002.github.io/panorama-walk/?scene=painting-studio) | 평면 뷰 374088, 실 374900 | Panorama9 |
+| 1층 | [주차장](https://gms031002.github.io/panorama-walk/?scene=parking) | v45 이미지 `주차장` | `360_parking` |
+| 1층 | [건물 입구](https://gms031002.github.io/panorama-walk/?scene=entrance) | v45 이미지 `건물 입구` | `360_entrance` |
+| 2층 | [카페](https://gms031002.github.io/panorama-walk/?scene=cafe-lounge) | v45 이미지 `카페` | `360_cafe-lounge` |
+| 2층 | [명예 전시장](https://gms031002.github.io/panorama-walk/?scene=honors-gallery) | v45 이미지 `전시장` | `360_honors-gallery` |
+| 3층 | [소묘실](https://gms031002.github.io/panorama-walk/?scene=drawing-studio) | v45 이미지 `소묘실`, 평면 뷰 374088의 실 374899 | `360_drawing-studio` |
+| 3층 | [회화실](https://gms031002.github.io/panorama-walk/?scene=painting-studio) | v45 이미지 `회화실`, 같은 평면의 실 374900 | `360_painting-studio` |
 | 4층 | [공동 미술 작업실](https://gms031002.github.io/panorama-walk/?scene=shared-art-studio) | 평면 뷰 369901의 ‘공동 미술 작업실’ 표기 | Panorama10 |
 | 4층 | [외부공간](https://gms031002.github.io/panorama-walk/?scene=open-terrace) | 같은 평면의 ‘외부공간’ 표기, 테라스 유리 경계 바깥 | Panorama11 |
 | 5층 | [심화 실기·전시](https://gms031002.github.io/panorama-walk/?scene=advanced-studio) | 평면 뷰 369911, 실 378005. 공동 작업대 383481 중심에서 3.3m 떨어진 통로 | Panorama12 |
 | 5층 | [디지털 디자인실](https://gms031002.github.io/panorama-walk/?scene=digital-design-studio) | 같은 평면, 실 378006 | Panorama13 |
 
-1·2층 메뉴 이름은 설계자가 지정한 표기를 따른다. 3~5층은 C07 설계 자료에 있는 실명과 평면 표기로 선정했다. 새 관람점 여덟 개는 `C07_v36_Facade_Grid_4K`의 관람용 사본 `C07_360_Floors.tm`에 배치했다. 각 층 기준면에서 카메라까지의 높이는 1.55m다. 미디어 번호는 Twinmotion의 **Media → Panorama**에서 확인할 수 있다. 검토 범위는 모델과 설계 평면이며 현장 실측은 포함하지 않았다. [웹용 구면 이미지](docs/panoramas/)
+1~3층의 촬영 기준은 `C07_Painting_Studio_v45.tm`의 **Media → Image**에 저장된 여섯 뷰다. 관람용 사본 `C07_v45_1-3F_Panoramas.tm`의 **Media → Panorama**에서 표의 이름을 찾을 수 있다. 각각 저장된 카메라 위치와 조명으로 출력했고, 웹에서 처음 보이는 방향은 원본 뷰와 대조했다. 기존 패널 QR은 같은 층과 장소로 연결된다. [장소별 파일·시야 설정](docs/scenes.json)
+
+4·5층의 촬영 근거는 표의 설계 평면과 `C07_360_Floors.tm`의 **Media → Panorama**다. 이 네 지점의 눈높이는 각 층 기준면에서 1.55m다. 위치 검토 범위는 모델과 설계 평면이다.
 
 1~3층 여섯 지점은 Twinmotion의 파노라마 내보내기로 출력했다. 4·5층은 표에 적힌 각 카메라 위치에서 수평 화각 90°로 앞·뒤·좌·우·천장·바닥을 각각 촬영했다. 여섯 면의 노출을 맞추고 전체 구면으로 투영해 4096×2048 JPG를 만들었다. 각 뷰는 화면을 돌려 위아래까지 둘러볼 수 있다. [웹에 적용한 사진](docs/panoramas/) · [Twinmotion 뷰포트 캡처 단축키](https://dev.epicgames.com/documentation/en-us/twinmotion/keyboard-and-mouse-shortcuts-in-twinmotion)
 
