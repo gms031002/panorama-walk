@@ -14,16 +14,16 @@
 | 2층 | [명예 전시장](https://gms031002.github.io/panorama-walk/?scene=honors-gallery) | v45 이미지 `전시장` | `360_honors-gallery` |
 | 3층 | [소묘실](https://gms031002.github.io/panorama-walk/?scene=drawing-studio) | v45 이미지 `소묘실`, 평면 뷰 374088의 실 374899 | `360_drawing-studio` |
 | 3층 | [회화실](https://gms031002.github.io/panorama-walk/?scene=painting-studio) | v45 이미지 `회화실`, 같은 평면의 실 374900 | `360_painting-studio` |
-| 4층 | [공동 미술 작업실](https://gms031002.github.io/panorama-walk/?scene=shared-art-studio) | 평면 뷰 369901의 ‘공동 미술 작업실’ 표기 | Panorama10 |
-| 4층 | [외부공간](https://gms031002.github.io/panorama-walk/?scene=open-terrace) | 같은 평면의 ‘외부공간’ 표기, 테라스 유리 경계 바깥 | Panorama11 |
+| 4층 | [공동 미술 작업실](https://gms031002.github.io/panorama-walk/?scene=shared-art-studio) | v46 저장 파노라마, 평면 뷰 369901의 ‘공동 미술 작업실’ | `Panorama10` |
+| 4층 | [외부공간](https://gms031002.github.io/panorama-walk/?scene=open-terrace) | v46 저장 파노라마, 같은 평면의 ‘외부공간’ | `Panorama11` |
 | 5층 | [심화 실기·전시](https://gms031002.github.io/panorama-walk/?scene=advanced-studio) | 평면 뷰 369911, 실 378005. 공동 작업대 383481 중심에서 3.3m 떨어진 통로 | Panorama12 |
 | 5층 | [디지털 디자인실](https://gms031002.github.io/panorama-walk/?scene=digital-design-studio) | 같은 평면, 실 378006 | Panorama13 |
 
 1~3층의 촬영 기준은 `C07_Painting_Studio_v45.tm`의 **Media → Image**에 저장된 여섯 뷰다. 관람용 사본 `C07_v45_1-3F_Panoramas.tm`의 **Media → Panorama**에서 표의 이름을 찾을 수 있다. 각각 저장된 카메라 위치와 조명으로 출력했고, 웹에서 처음 보이는 방향은 원본 뷰와 대조했다. 기존 패널 QR은 같은 층과 장소로 연결된다. [장소별 파일·시야 설정](docs/scenes.json)
 
-4·5층의 촬영 근거는 표의 설계 평면과 `C07_360_Floors.tm`의 **Media → Panorama**다. 이 네 지점의 눈높이는 각 층 기준면에서 1.55m다. 위치 검토 범위는 모델과 설계 평면이다.
+4층은 `C07_Outdoor_Courtyard_v46.tm`의 **Media → Panorama**에 저장된 두 지점을 Twinmotion에서 4096×2048로 내보냈다. 첫 시야도 저장된 카메라 방향에 맞췄다. 공동 미술 작업실을 열면 창가 작업대가 보이고, 외부공간을 열면 목재 데크의 식재 벤치가 보인다. [4층 사진과 초기 시야 설정](docs/scenes.json)
 
-1~3층 여섯 지점은 Twinmotion의 파노라마 내보내기로 출력했다. 4·5층은 표에 적힌 각 카메라 위치에서 수평 화각 90°로 앞·뒤·좌·우·천장·바닥을 각각 촬영했다. 여섯 면의 노출을 맞추고 전체 구면으로 투영해 4096×2048 JPG를 만들었다. 각 뷰는 화면을 돌려 위아래까지 둘러볼 수 있다. [웹에 적용한 사진](docs/panoramas/) · [Twinmotion 뷰포트 캡처 단축키](https://dev.epicgames.com/documentation/en-us/twinmotion/keyboard-and-mouse-shortcuts-in-twinmotion)
+4·5층 네 지점의 촬영 눈높이는 각 층 기준면에서 1.55m다. 5층은 표의 설계 평면과 `C07_360_Floors.tm`의 **Media → Panorama**를 기준으로 각 위치에서 수평 화각 90°로 앞·뒤·좌·우·천장·바닥을 촬영했다. 여섯 면의 노출을 맞추고 전체 구면으로 투영해 4096×2048 JPG를 만들었다. [웹에 적용한 사진](docs/panoramas/) · [Twinmotion 뷰포트 캡처 단축키](https://dev.epicgames.com/documentation/en-us/twinmotion/keyboard-and-mouse-shortcuts-in-twinmotion)
 
 ## 로컬 실행
 
