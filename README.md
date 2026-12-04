@@ -15,13 +15,15 @@
 | 3층 | [소묘실](https://gms031002.github.io/panorama-walk/?scene=drawing-studio) | v45 이미지 `소묘실`, 평면 뷰 374088의 실 374899 | `360_drawing-studio` |
 | 3층 | [회화실](https://gms031002.github.io/panorama-walk/?scene=painting-studio) | v45 이미지 `회화실`, 같은 평면의 실 374900 | `360_painting-studio` |
 | 4층 | [공동 미술 작업실](https://gms031002.github.io/panorama-walk/?scene=shared-art-studio) | 평면 뷰 369901의 공동 미술 작업실, 계단 난간 옆 통로 | `Panorama10` |
-| 4층 | [외부공간](https://gms031002.github.io/panorama-walk/?scene=open-terrace) | v46 저장 파노라마, 같은 평면의 ‘외부공간’ | `Panorama11` |
+| 4층 | [외부공간](https://gms031002.github.io/panorama-walk/?scene=open-terrace) | 평면 뷰 369901의 외부공간, 중정 계단 앞 목재 데크 | `Panorama11` |
 | 5층 | [심화 실기·전시](https://gms031002.github.io/panorama-walk/?scene=advanced-studio) | 평면 뷰 369911, 실 378005. 공동 작업대 383481 중심에서 3.3m 떨어진 통로 | Panorama12 |
 | 5층 | [디지털 디자인실](https://gms031002.github.io/panorama-walk/?scene=digital-design-studio) | 같은 평면, 실 378006 | Panorama13 |
 
 1~3층의 촬영 기준은 `C07_Painting_Studio_v45.tm`의 **Media → Image**에 저장된 여섯 뷰다. 관람용 사본 `C07_v45_1-3F_Panoramas.tm`의 **Media → Panorama**에서 표의 이름을 찾을 수 있다. 각각 저장된 카메라 위치와 조명으로 출력했고, 웹에서 처음 보이는 방향은 원본 뷰와 대조했다. 기존 패널 QR은 같은 층과 장소로 연결된다. [장소별 파일·시야 설정](docs/scenes.json)
 
-4층 공동 미술 작업실은 `C07_4F_Shared_Studio_2026-12-04.tm`의 **Media → Panorama → Panorama10**에서 출력했다. 기존 촬영점에서 계단 난간 옆 통로로 약 5.18m 옮겨 두 공동 작업대를 향하도록 했다. 관람용 모델에서 직사각형 기둥 378992의 4층 구간을 제거하고, 기둥 자리의 600×600mm 바닥을 주변과 같은 타일로 마감했다. 외부공간은 `C07_Outdoor_Courtyard_v46.tm`의 **Media → Panorama → Panorama11**에서 출력했고 첫 화면에는 목재 데크의 식재 벤치가 보인다. 두 파노라마의 해상도는 4096×2048이다. [4층 사진과 초기 시야 설정](docs/scenes.json)
+4층 두 사진은 `C07_4F_Terrace_Railing_2026-12-04.tm`의 **Media → Panorama**에서 4096×2048로 출력했다. 외부공간(`Panorama11`)에서 중정 계단 쪽을 보면 석재 기둥 양옆으로 데크 가장자리의 난간이 이어진다. 바닥 부재 464761의 끝선을 따라 기존 계단 난간 450138의 가로대와 상단 난간 450160의 브론즈 손스침 단면을 적용했다. [4층 사진과 초기 시야 설정](docs/scenes.json)
+
+공동 미술 작업실(`Panorama10`)은 `C07_4F_Shared_Studio_2026-12-04.tm`에서 옮긴 계단 난간 옆 통로의 촬영점을 사용한다. 처음 열면 두 공동 작업대가 보이고, 유리 너머로 데크의 새 난간을 볼 수 있다. 이 촬영점은 처음 위치에서 약 5.18m 떨어져 있다. 관람용 모델에서는 직사각형 기둥 378992의 4층 구간을 제거하고 그 자리의 600×600mm 바닥을 주변과 같은 타일로 마감했다. [공동 미술 작업실 관람](https://gms031002.github.io/panorama-walk/?scene=shared-art-studio)
 
 4·5층 네 지점의 촬영 눈높이는 각 층 기준면에서 1.55m다. 5층은 표의 설계 평면과 `C07_360_Floors.tm`의 **Media → Panorama**를 기준으로 각 위치에서 수평 화각 90°로 앞·뒤·좌·우·천장·바닥을 촬영했다. 여섯 면의 노출을 맞추고 전체 구면으로 투영해 4096×2048 JPG를 만들었다. [웹에 적용한 사진](docs/panoramas/) · [Twinmotion 뷰포트 캡처 단축키](https://dev.epicgames.com/documentation/en-us/twinmotion/keyboard-and-mouse-shortcuts-in-twinmotion)
 

@@ -73,8 +73,8 @@
       "id": "shared-art-studio",
       "name": "공동 미술 작업실",
       "floor": "4층",
-      "panorama": "panoramas/c07-v46-shared-art-studio-20261204.jpg",
-      "thumbnail": "thumbs/c07-v46-shared-art-studio-20261204.jpg",
+      "panorama": "panoramas/c07-4f-shared-art-studio-rail-20261204.jpg",
+      "thumbnail": "thumbs/c07-4f-shared-art-studio-rail-20261204.jpg",
       "yaw": 0,
       "pitch": -5,
       "vfov": 78
@@ -83,8 +83,8 @@
       "id": "open-terrace",
       "name": "외부공간",
       "floor": "4층",
-      "panorama": "panoramas/c07-v46-open-terrace.jpg",
-      "thumbnail": "thumbs/c07-v46-open-terrace.jpg",
+      "panorama": "panoramas/c07-4f-open-terrace-rail-20261204.jpg",
+      "thumbnail": "thumbs/c07-4f-open-terrace-rail-20261204.jpg",
       "yaw": 0,
       "pitch": -5,
       "vfov": 83
