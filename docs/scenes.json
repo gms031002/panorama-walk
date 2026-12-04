@@ -97,14 +97,14 @@
       "id": "shared-art-studio",
       "name": "공동 미술 작업실",
       "floor": "4층",
-      "panorama": "panoramas/c07-4f-shared-art-studio-rail-20261204.jpg",
-      "thumbnail": "thumbs/c07-4f-shared-art-studio-rail-20261204.jpg",
-      "yaw": 0,
-      "pitch": -5,
-      "vfov": 78,
+      "panorama": "panoramas/c07-4f-community-tables-20261205.jpg",
+      "thumbnail": "thumbs/c07-4f-community-tables-20261205.jpg",
+      "yaw": 8,
+      "pitch": -10,
+      "vfov": 84,
       "mapPosition": [
-        -2.379,
-        -1.598
+        1.02,
+        0.41
       ]
     },
     {
@@ -125,28 +125,28 @@
       "id": "advanced-studio",
       "name": "심화 실기·전시",
       "floor": "5층",
-      "panorama": "panoramas/c07-advanced-studio.jpg",
-      "thumbnail": "thumbs/c07-advanced-studio.jpg",
-      "yaw": -117,
-      "pitch": -9,
-      "vfov": 82,
+      "panorama": "panoramas/c07-5f-gallery-window-20261205.jpg",
+      "thumbnail": "thumbs/c07-5f-gallery-window-20261205.jpg",
+      "yaw": 11,
+      "pitch": -5.5,
+      "vfov": 80,
       "mapPosition": [
-        -0.35,
-        -1.65
+        -0.901,
+        -6.341
       ]
     },
     {
       "id": "digital-design-studio",
       "name": "디지털 디자인실",
       "floor": "5층",
-      "panorama": "panoramas/c07-digital-design-studio.jpg",
-      "thumbnail": "thumbs/c07-digital-design-studio.jpg",
-      "yaw": -128,
-      "pitch": -12,
-      "vfov": 84,
+      "panorama": "panoramas/c07-5f-digital-overview-20261205.jpg",
+      "thumbnail": "thumbs/c07-5f-digital-overview-20261205.jpg",
+      "yaw": -3,
+      "pitch": -6,
+      "vfov": 82,
       "mapPosition": [
-        1.86,
-        3.43
+        -1.1,
+        0.985
       ]
     }
   ]

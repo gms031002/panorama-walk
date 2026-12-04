@@ -268,7 +268,7 @@ async function start() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch('./scenes.json?v=824de16555', { signal: controller.signal, cache: 'no-cache' });
+    const response = await fetch('./scenes.json?v=5880beeada', { signal: controller.signal, cache: 'no-cache' });
     if (!response.ok) throw new Error('목록 다운로드 오류');
     readCatalog(await response.json());
     setSelection(scenes.find(scene => scene.id === startId));
