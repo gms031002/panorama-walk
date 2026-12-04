@@ -6,14 +6,30 @@
   <meta name="theme-color" content="#191b19">
   <title>360° 공간 관람</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=3304478b81">
+  <link rel="stylesheet" href="./map.css?v=7f213fd3bf">
   <script defer src="./vendor/pannellum/pannellum.js"></script>
-  <script type="module" src="./tour.js"></script>
+  <script type="module" src="./tour.js?v=8a8ff63e50"></script>
 </head>
 <body>
   <main id="tour" aria-label="360도 건축 공간 관람">
     <div id="stage" role="region" aria-label="파노라마" aria-describedby="gestures" tabindex="0"></div>
     <span id="gestures" class="sr-only">손가락으로 끌어 둘러보고 두 손가락으로 확대하거나 축소하세요. 키보드에서는 방향키와 더하기, 빼기 키를 사용하세요.</span>
+    <section id="entry-loading" aria-label="첫 관람 준비">
+      <div class="entry-content">
+        <picture class="entry-brand">
+          <source media="(prefers-reduced-motion: reduce)" srcset="./brand/geurim-majung-still.png" type="image/png">
+          <img src="./brand/geurim-majung.gif" alt="그림마중 미술학원 · 카페" width="358" height="356">
+        </picture>
+        <div id="entry-progress" role="progressbar" aria-label="파노라마 불러오기" aria-valuemin="0" aria-valuemax="100">
+          <span class="entry-fill"></span>
+        </div>
+        <div class="entry-meta">
+          <span id="entry-status" role="status">관람 지점 확인 중</span>
+          <span id="entry-percent" aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
     <div id="spinner" class="spinner" hidden aria-hidden="true"></div>
     <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
     <p id="planned-view" class="planned-view" role="status" hidden></p>
@@ -29,19 +45,66 @@
     <nav id="navigation" aria-label="관람 위치" hidden>
       <div id="picker" class="picker" role="group" hidden></div>
       <div class="dock">
-        <button id="floor-button" class="floor-control" type="button" aria-controls="picker" aria-expanded="false">
-          <span class="layers-icon" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="control-text"><span class="caption">층</span><strong id="floor-name"></strong></span>
-          <span class="chevron" aria-hidden="true"></span>
-        </button>
         <button id="place-button" class="place-control" type="button" aria-controls="picker" aria-expanded="false">
           <span id="place-image" class="thumb" aria-hidden="true"></span>
-          <span class="control-text"><span class="caption">뷰</span><strong id="place-name"></strong></span>
+          <span class="control-text"><span class="caption"><span id="floor-name"></span> · 뷰</span><strong id="place-name"></strong></span>
           <span class="grid-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </button>
+        <button id="map-button" class="map-control" type="button" aria-haspopup="dialog" aria-controls="building-map">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="m2.8 5.2 6.1-2.3 6.2 2.5 6.1-2.3v15.6l-6.1 2.4-6.2-2.5-6.1 2.3zM8.9 2.9v15.7m6.2-13.2v15.7"/></svg>
+          <span>지도</span>
         </button>
       </div>
     </nav>
-    <noscript><p class="error-card">360° 관람을 시작하려면 JavaScript를 켜 주세요.</p></noscript>
+    <dialog id="building-map" aria-labelledby="map-title">
+      <template id="map-person-template">
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <g class="map-pedestrian" aria-hidden="true">
+            <g class="pedestrian-trip"><g class="pedestrian-facing"><g class="pedestrian-size">
+              <svg x="-12" y="-30" width="24" height="32" viewBox="0 0 24 32">
+                <ellipse cx="12" cy="30.5" rx="6" ry="1.1" fill="currentColor" opacity=".22"/>
+                <g fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path class="pedestrian-arm far" d="m13 10-3.1 4.8-3.3 1.9"/>
+                  <path class="pedestrian-leg far" d="m11.6 18.2 2.1 5.5 3.7 4.6"/>
+                  <path d="m13.3 10.1-1.8 8.1" stroke-width="5.6"/>
+                  <path class="pedestrian-leg near" d="m11.6 18.2-2.3 5.4-2.4 5.6"/>
+                  <path class="pedestrian-arm near" d="m13 10 2.7 4.4 3.2.8"/>
+                </g>
+                <circle cx="14.4" cy="4.7" r="3.1" fill="currentColor"/>
+              </svg>
+            </g></g></g>
+          </g>
+        </svg>
+      </template>
+      <div class="map-layout">
+        <div class="map-toolbar">
+          <h2 id="map-title">건물 지도</h2>
+        </div>
+        <div id="map-field">
+          <svg id="map-drawing" aria-hidden="true" focusable="false"></svg>
+          <div id="map-targets" role="group" aria-label="층 선택"></div>
+          <div id="map-message" hidden>
+            <p role="status"></p>
+            <button id="map-retry" type="button" hidden>다시 시도</button>
+          </div>
+        </div>
+        <div id="map-extra" aria-label="지도 좌표가 없는 관람 지점" hidden></div>
+        <div class="map-footer">
+          <div class="map-dock">
+            <button type="button" id="map-back" aria-label="뒤로, 파노라마로">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="m10 5-7 7 7 7m-6.5-7H21"/></svg>
+              <span>뒤로</span>
+            </button>
+            <div class="map-dock-info">
+              <span id="map-hint">둘러볼 층을 선택하세요</span>
+              <div id="map-key" hidden><span><i class="current"></i>현재 뷰</span><span><i></i>다른 뷰</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="sr-only" id="map-status" role="status" aria-live="polite"></div>
+      </div>
+    </dialog>
+    <noscript><style>#entry-loading{display:none}</style><p class="error-card">360° 관람을 시작하려면 JavaScript를 켜 주세요.</p></noscript>
   </main>
 </body>
 </html>

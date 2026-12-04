@@ -2,10 +2,40 @@ const RAD = Math.PI / 180;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const wrapYaw = value => ((value + 180) % 360 + 360) % 360 - 180;
 
-async function readPhoto(path, signal) {
+async function downloadBlob(response, report) {
+  const total = Number(response.headers.get('Content-Length'));
+  const encoding = response.headers.get('Content-Encoding');
+  if (!report || !response.body?.getReader || !Number.isSafeInteger(total) || total <= 0 ||
+      (encoding && encoding.toLowerCase() !== 'identity')) return response.blob();
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+  let lastPercent = 0;
+  report('download', 0);
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.byteLength;
+      const percent = received <= total ? Math.floor(100 * received / total) : null;
+      if (percent !== lastPercent) {
+        report('download', percent);
+        lastPercent = percent;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return new Blob(chunks, { type: response.headers.get('Content-Type') || 'image/jpeg' });
+}
+
+async function readPhoto(path, signal, report) {
   const response = await fetch(path, { signal });
   if (!response.ok) throw new Error("사진을 불러오지 못했습니다. 파일 경로와 연결을 확인해 주세요.");
-  const blob = await response.blob();
+  const blob = await downloadBlob(response, report);
+  report?.('decode');
   const signature = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   if (signature[0] !== 255 || signature[1] !== 216) throw new Error("올바른 JPG 파일을 연결해 주세요.");
   const url = URL.createObjectURL(blob);
@@ -58,8 +88,8 @@ export class Panorama {
     window.addEventListener('pageshow', resize);
   }
 
-  async show(scene, signal) {
-    const image = await readPhoto(scene.panorama, signal);
+  async show(scene, signal, report) {
+    const image = await readPhoto(scene.panorama, signal, report);
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     if (!window.libpannellum) throw new Error("360° 뷰어 파일을 불러오지 못했습니다. 페이지를 다시 열어 주세요.");
 

@@ -17,7 +17,11 @@
       "thumbnail": "thumbs/c07-v45-parking.jpg",
       "yaw": 0,
       "pitch": 15.8,
-      "vfov": 80
+      "vfov": 80,
+      "mapPosition": [
+        -2.453,
+        -16.701
+      ]
     },
     {
       "id": "entrance",
@@ -27,7 +31,11 @@
       "thumbnail": "thumbs/c07-v45-entrance.jpg",
       "yaw": 0,
       "pitch": 20.2,
-      "vfov": 84
+      "vfov": 84,
+      "mapPosition": [
+        -16.137,
+        2.359
+      ]
     },
     {
       "id": "cafe-lounge",
@@ -37,7 +45,11 @@
       "thumbnail": "thumbs/c07-v45-cafe-lounge.jpg",
       "yaw": 0,
       "pitch": 10.9,
-      "vfov": 84
+      "vfov": 84,
+      "mapPosition": [
+        -9.743,
+        -5.01
+      ]
     },
     {
       "id": "honors-gallery",
@@ -47,7 +59,11 @@
       "thumbnail": "thumbs/c07-v45-honors-gallery.jpg",
       "yaw": 0,
       "pitch": -4.1,
-      "vfov": 79
+      "vfov": 79,
+      "mapPosition": [
+        -1.561,
+        -2.282
+      ]
     },
     {
       "id": "drawing-studio",
@@ -57,7 +73,11 @@
       "thumbnail": "thumbs/c07-v45-drawing-studio.jpg",
       "yaw": 0,
       "pitch": -3.2,
-      "vfov": 80
+      "vfov": 80,
+      "mapPosition": [
+        -0.888,
+        4.605
+      ]
     },
     {
       "id": "painting-studio",
@@ -67,7 +87,11 @@
       "thumbnail": "thumbs/c07-v45-painting-studio.jpg",
       "yaw": 0,
       "pitch": -4.5,
-      "vfov": 82
+      "vfov": 82,
+      "mapPosition": [
+        -6.828,
+        4.431
+      ]
     },
     {
       "id": "shared-art-studio",
@@ -77,7 +101,11 @@
       "thumbnail": "thumbs/c07-4f-shared-art-studio-rail-20261204.jpg",
       "yaw": 0,
       "pitch": -5,
-      "vfov": 78
+      "vfov": 78,
+      "mapPosition": [
+        -2.379,
+        -1.598
+      ]
     },
     {
       "id": "open-terrace",
@@ -87,7 +115,11 @@
       "thumbnail": "thumbs/c07-4f-open-terrace-rail-20261204.jpg",
       "yaw": 0,
       "pitch": -5,
-      "vfov": 83
+      "vfov": 83,
+      "mapPosition": [
+        -7.7,
+        -0.1
+      ]
     },
     {
       "id": "advanced-studio",
@@ -97,7 +129,11 @@
       "thumbnail": "thumbs/c07-advanced-studio.jpg",
       "yaw": -117,
       "pitch": -9,
-      "vfov": 82
+      "vfov": 82,
+      "mapPosition": [
+        -0.35,
+        -1.65
+      ]
     },
     {
       "id": "digital-design-studio",
@@ -107,7 +143,11 @@
       "thumbnail": "thumbs/c07-digital-design-studio.jpg",
       "yaw": -128,
       "pitch": -12,
-      "vfov": 84
+      "vfov": 84,
+      "mapPosition": [
+        1.86,
+        3.43
+      ]
     }
   ]
 }

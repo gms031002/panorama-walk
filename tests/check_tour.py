@@ -5,13 +5,14 @@ import csv
 import io
 import json
 import math
+import re
 import subprocess
 import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Thread
+from threading import Event, Thread
 from urllib.parse import parse_qs, urlsplit
 
 import zxingcpp
@@ -63,10 +64,10 @@ def tap_page(page):
 def pick(page, scene):
     tap_page(page)
     if page.locator("#floor-name").inner_text() != scene["floor"]:
-        page.locator("#floor-button").tap()
-        page.get_by_role("button", name=scene["floor"], exact=True).tap()
-        if page.locator("#place-name").inner_text() == scene["name"]:
-            return
+        page.locator("#map-button").tap()
+        page.locator(".map-floor-button").get_by_text(scene["floor"], exact=True).tap()
+        page.locator(".map-tag").get_by_text(scene["name"], exact=True).tap()
+        return
     page.locator("#place-button").tap()
     page.locator("#picker").get_by_role("button", name=scene["name"], exact=True).tap()
 
@@ -84,11 +85,23 @@ def test_floor_views(page, base):
     loaded(page, FIRST)
     for floor, entries in groups.items():
         tap_page(page)
-        page.locator("#floor-button").tap()
-        expect(page.locator("#picker button")).to_have_text(list(groups))
-        page.locator("#picker").get_by_role("button", name=floor, exact=True).tap()
-        if floor != FIRST["floor"]:
-            check_view(page, entries[0])
+        page.locator("#map-button").tap()
+        expect(page.locator(".map-floor-button")).to_have_text(list(groups))
+        page.locator(".map-floor-button").get_by_text(floor, exact=True).tap()
+        expect(page.locator(".map-tag")).to_have_count(len(entries))
+        assert page.evaluate("""({floor, entries}) => {
+          const sheet = document.querySelector('.map-sheet[data-floor="' + floor + '"]');
+          const view = new DOMMatrix(sheet.style.transform);
+          return entries.every(({id, mapPosition: [x,y]}) => {
+            const p = new DOMPoint((x-y)*Math.sqrt(3)/2, -(x+y)/2).matrixTransform(view);
+            const pin = document.querySelector('.map-pin[data-place="' + id + '"]').transform.baseVal.consolidate().matrix;
+            const tag = document.querySelector('.map-tag[data-choice="' + id + '"]');
+            return view.a < 0 && view.d > 0 && Math.hypot(p.x-pin.e, p.y-pin.f) < .05 &&
+              new DOMMatrix(getComputedStyle(tag).transform).a > 0;
+          });
+        }""", {"floor": floor, "entries": entries})
+        page.locator(".map-tag").get_by_text(entries[0]["name"], exact=True).tap()
+        check_view(page, entries[0])
         page.locator("#place-button").tap()
         expect(page.locator("#picker")).to_have_attribute("aria-label", floor + " 뷰 목록")
         expect(page.locator("#picker button")).to_have_text([s["name"] for s in entries])
@@ -125,8 +138,7 @@ def test_navigation(page, base):
         if (event.animationName === 'reveal-view') window.fadeLayers = document.querySelectorAll('.projection').length;
       });
     }""")
-    page.locator("#floor-button").tap()
-    page.locator("#picker button").filter(has_text=OTHER["floor"]).tap()
+    pick(page, OTHER)
     loaded(page, OTHER)
     page.wait_for_function("window.fadeLayers === 2")
     expect(page.locator(".projection")).to_have_count(1, timeout=2000)
@@ -150,6 +162,184 @@ def test_navigation(page, base):
             assert page.locator(selector).evaluate("el => el.clientWidth + 1 >= el.scrollWidth"), selector
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.set_viewport_size({"width": 390, "height": 844})
+
+
+def test_map(page, base):
+    cafe = next(scene for scene in SCENES if scene["id"] == "cafe-lounge")
+    page.goto(base + "?scene=" + cafe["id"])
+    loaded(page, cafe)
+    initial = page.evaluate(CAMERA)
+    page.locator("#stage").focus()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("+")
+    page.wait_for_function("before => { const now = (" + CAMERA + ")(); return "
+                           "Math.abs(now[0] - before[0]) > .03 && now[2] > before[2] * 1.1; }", arg=initial)
+    camera, address = page.evaluate(CAMERA), page.url
+    photos = []
+    def record(request):
+        if "/panoramas/" in request.url:
+            photos.append(request.url)
+    page.on("request", record)
+    back, dialog = page.locator("#map-back"), page.locator("#building-map")
+    ground = page.locator(".map-sheet[data-floor='1층']")
+    road = ground.locator(".roadSurface")
+    walker = ground.locator(".map-pedestrian")
+    expect(page.locator("#floor-button")).to_have_count(0)
+    expect(back).to_be_hidden()
+    page.locator("#map-button").tap()
+    expect(page.locator(".map-floor-button")).to_have_count(5)
+    expect(page.locator(".map-toolbar button")).to_have_count(0)
+    expect(page.locator(".map-floor-button[aria-current]")).to_have_text(cafe["floor"])
+    expect(back).to_have_accessible_name("뒤로, 파노라마로")
+    expect(road).to_be_visible()
+    expect(ground.locator(".roadCurb")).to_have_count(1)
+    expect(ground.locator(".roadMark")).to_have_count(1)
+    expect(road).to_have_css("pointer-events", "none")
+    expect(ground.locator(".map-street")).to_have_css("opacity", "0.45")
+    expect(walker).to_be_visible()
+    back_box = back.bounding_box()
+    assert back_box["y"] > .75 * page.viewport_size["height"]
+    assert back_box["x"] + back_box["width"] < page.viewport_size["width"] / 2
+    road_box = road.bounding_box()
+    field = page.locator("#map-field").bounding_box()
+    assert road_box["x"] < field["x"] and road_box["x"] + road_box["width"] > field["x"] + field["width"]
+    expect(page.locator("#map-drawing")).to_have_css("overflow", "hidden")
+    ground_data = json.loads((ROOT / "docs/building-map.json").read_text(encoding="utf-8"))["1층"]
+    def corners(d):
+        return [(float(x), float(y)) for x, y in re.findall(r"[ML](-?[\d.]+),(-?[\d.]+)", d)]
+    slab = corners(dict(ground_data["drawing"])["slab"])
+    walk = corners(dict(ground_data["street"]["drawing"])["roadWalk"])
+    a, b = walk[0], walk[-1]
+    for x, y in ground_data["street"]["frontage"]:
+        assert min(math.dist((x, y), p) for p in slab) < .02
+        assert abs((b[0]-a[0])*(a[1]-y) - (a[0]-x)*(b[1]-a[1])) / math.dist(a, b) < .02
+    assert walker.evaluate("""person => {
+      const trip = person.querySelector('.pedestrian-trip'), motion = trip.getAnimations()[0];
+      const paving = person.closest('.map-sheet').querySelector('.roadWalk');
+      motion.pause();
+      const feet = [0, 3800, 7580].map(t => {
+        motion.currentTime = t;
+        const p = new DOMPoint(0, 0).matrixTransform(trip.getCTM());
+        return {x:p.x, y:p.y, onWalk:paving.isPointInFill(p.matrixTransform(paving.getCTM().inverse()))};
+      });
+      motion.play();
+      return feet.every(p => p.onWalk) && feet[2].x > feet[0].x + 2 && feet[2].y < feet[0].y - 2;
+    }""")
+    assert page.locator(".map-sheet").evaluate_all("""sheets => sheets.every(el => {
+      const matrix = new DOMMatrix(el.style.transform);
+      return matrix.a < 0 && matrix.d > 0 && matrix.b === 0 && matrix.c === 0;
+    })""")
+    expect(page.locator(".map-sheet[data-floor='2층'] .map-furniture").first).to_be_attached()
+    page.locator(".map-floor-button[data-choice='2층']").tap()
+    expect(page.locator(".map-tag[aria-current]")).to_have_text(cafe["name"])
+    expect(ground).to_have_css("opacity", "0")
+    expect(back).to_have_accessible_name("뒤로, 건물 전체로")
+    assert back.bounding_box() == back_box
+    # Reverse one transition and start another before the previous one settles.
+    page.evaluate("""() => {
+      document.querySelector('#map-back').click();
+      document.querySelector('.map-floor-button[data-choice="4층"]').click();
+      const sheet = document.querySelector('.map-sheet[data-floor="4층"]');
+      window.mapLift = sheet.getAnimations().some(a =>
+        a.effect.getTiming().duration === 320 && a.effect.getKeyframes().length === 3);
+    }""")
+    assert page.evaluate("window.mapLift")
+    expect(page.locator("#map-title")).to_have_text("4층 관람 지점")
+    expect(page.locator(".map-sheet[data-floor='4층']")).to_have_css("opacity", "1")
+    expect(page.locator(".map-sheet[data-floor='2층']")).to_have_css("opacity", "0")
+    assert page.url == address
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_attribute("data-mode", "floors")
+    expect(page.locator(".map-floor-button[data-choice='4층']")).to_be_focused()
+    back.tap()
+    expect(dialog).to_be_hidden()
+    expect(page.locator("#map-button")).to_be_focused()
+    assert page.url == address and page.evaluate(CAMERA) == camera
+    assert not photos, photos
+    page.emulate_media(reduced_motion="reduce")
+    page.locator("#map-button").tap()
+    expect(road).to_be_visible()
+    assert walker.evaluate("el => el.getAnimations({subtree: true}).length") == 0
+    page.locator(".map-floor-button[data-choice='5층']").tap()
+    assert page.locator("#map-drawing").evaluate("el => el.getAnimations({subtree: true}).length") == 0
+    back.tap()
+    back.tap()
+    expect(dialog).to_be_hidden()
+    page.emulate_media(reduced_motion="no-preference")
+    page.remove_listener("request", record)
+
+    page.route("**/building-map.json*", lambda route: route.fulfill(status=503))
+    page.reload()
+    loaded(page, cafe)
+    page.locator("#map-button").tap()
+    expect(page.locator("#map-retry")).to_be_visible()
+    back.tap()
+    expect(dialog).to_be_hidden()
+    page.locator("#map-button").tap()
+    expect(page.locator("#map-retry")).to_be_visible()
+    page.unroute("**/building-map.json*")
+    page.locator("#map-retry").tap()
+    expect(page.locator(".map-floor-button")).to_have_count(5)
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+
+
+def test_entry_loading(page):
+    photo = (ROOT / "docs" / FIRST["panorama"]).read_bytes()
+    halfway = (len(photo) + 1) // 2
+    for known_size in (True, False):
+        motion = "no-preference" if known_size else "reduce"
+        logo_file = "geurim-majung.gif" if known_size else "geurim-majung-still.png"
+        page.emulate_media(reduced_motion=motion)
+        catalog_gate, photo_gate = Event(), Event()
+        class SlowRequest(QuietHandler):
+            def do_GET(self):
+                path = urlsplit(self.path).path
+                if path == "/docs/scenes.json":
+                    catalog_gate.wait(12)
+                if path != "/docs/" + FIRST["panorama"]:
+                    return super().do_GET()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                if known_size:
+                    self.send_header("Content-Length", str(len(photo)))
+                self.end_headers()
+                self.wfile.write(photo[:halfway])
+                self.wfile.flush()
+                photo_gate.wait(12)
+                self.wfile.write(photo[halfway:])
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), partial(SlowRequest, directory=str(ROOT))) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                page.goto(f"http://127.0.0.1:{server.server_port}/docs/", wait_until="domcontentloaded")
+                expect(page.locator("#entry-loading")).to_be_visible()
+                expect(page.get_by_role("img", name="그림마중 미술학원 · 카페")).to_be_visible()
+                expect(page.locator("#entry-loading")).to_have_css("background-color", "rgb(2, 33, 83)")
+                page.wait_for_function("""name => {
+                  const img = document.querySelector('.entry-brand img');
+                  return img.currentSrc.endsWith('/brand/' + name) && img.complete &&
+                    img.naturalWidth === 358 && img.naturalHeight === 356;
+                }""", arg=logo_file)
+                expect(page.locator("#entry-status")).to_have_text("관람 지점 확인 중")
+                catalog_gate.set()
+                expect(page.locator("#entry-status")).to_have_text("파노라마 받는 중")
+                if known_size:
+                    expect(page.locator("#entry-progress")).to_have_attribute("aria-valuenow", "50")
+                    expect(page.locator("#entry-percent")).to_have_text("50%")
+                else:
+                    expect(page.locator("#entry-progress[aria-valuenow]")).to_have_count(0)
+                    expect(page.locator("#entry-percent")).to_be_empty()
+                expect(page.locator("#navigation")).to_be_hidden()
+                photo_gate.set()
+                loaded(page, FIRST)
+                expect(page.locator("#entry-loading")).to_be_hidden()
+                expect(page.locator("#navigation")).to_be_visible()
+            finally:
+                catalog_gate.set()
+                photo_gate.set()
+                server.shutdown()
+                page.emulate_media(reduced_motion="no-preference")
 
 
 def test_gestures(page, engine):
@@ -209,10 +399,11 @@ def test_failures(page, base):
     expect(page.locator("#error-message")).to_contain_text("등록되지")
     page.locator("#retry").tap()
     loaded(page, FIRST)
-    page.route("**/scenes.json", lambda route: route.fulfill(content_type="application/json", body="{"))
+    page.route("**/scenes.json*", lambda route: route.fulfill(content_type="application/json", body="{"))
     page.reload()
     expect(page.locator("#error-message")).to_contain_text("scenes.json")
-    page.unroute("**/scenes.json")
+    expect(page.locator("#entry-loading")).to_be_hidden()
+    page.unroute("**/scenes.json*")
     page.locator("#retry").tap()
     loaded(page, FIRST)
 
@@ -282,7 +473,8 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 print(args.browser, browser.version, flush=True)
                 for check, params in [(test_navigation, (base,)), (test_gestures, (args.browser,)),
-                                      (test_failures, (base,)), (test_fast_switch, ()), (test_floor_views, (base,)), (test_qr, (base,)),
+                                      (test_failures, (base,)), (test_fast_switch, ()), (test_floor_views, (base,)),
+                                      (test_map, (base,)), (test_entry_loading, ()), (test_qr, (base,)),
                                       (test_previous_addresses, (base,))]:
                     check(page, *params)
                     print("PASS", check.__name__, flush=True)

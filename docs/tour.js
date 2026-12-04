@@ -1,13 +1,19 @@
-import { Panorama } from './panorama.js';
+import { Panorama } from './panorama.js?v=51f99837fc';
+import { BuildingMap } from './building-map.js?v=6fd378d58f';
 
 const byId = id => document.getElementById(id);
 const navigation = byId('navigation');
 const picker = byId('picker');
-const floorButton = byId('floor-button');
 const placeButton = byId('place-button');
+const mapButton = byId('map-button');
 const stage = byId('stage');
 const errorCard = byId('error-card');
 const plannedNotice = byId('planned-view');
+const entry = byId('entry-loading');
+const entryBar = byId('entry-progress');
+const entryStatus = byId('entry-status');
+const entryPercent = byId('entry-percent');
+const entryPhases = { catalog: '관람 지점 확인 중', download: '파노라마 받는 중', decode: '화면 준비 중' };
 const IDLE_MS = 6500;
 const sceneIdPattern = /^[a-z0-9][a-z0-9_-]*$/;
 let scenes = [];
@@ -24,22 +30,26 @@ const panorama = new Panorama(stage, scene => {
   if (pending || selected?.id !== scene.id) return;
   showError("360° 화면이 중단되었습니다.", "다시 시도", () => navigate(scene.id, 'replace', true));
 });
+const buildingMap = new BuildingMap(byId('building-map'), scene => {
+  if (scene.id !== selected?.id || !errorCard.hidden) navigate(scene.id);
+}, () => {
+  wakeControls();
+  mapButton.focus({ preventScroll: true });
+});
 
 function closePicker(restoreFocus = false) {
   if (picker.hidden) return;
-  const opener = picker.dataset.kind === 'floor' ? floorButton : placeButton;
   picker.hidden = true;
   picker.replaceChildren();
-  floorButton.setAttribute('aria-expanded', 'false');
   placeButton.setAttribute('aria-expanded', 'false');
-  if (restoreFocus) opener.focus({ preventScroll: true });
+  if (restoreFocus) placeButton.focus({ preventScroll: true });
 }
 
 function wakeControls() {
   navigation.removeAttribute('data-idle');
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if (!errorCard.hidden || !plannedNotice.hidden || pending || (keyboardInput && navigation.contains(document.activeElement))) return;
+    if (buildingMap.isOpen || !errorCard.hidden || !plannedNotice.hidden || pending || (keyboardInput && navigation.contains(document.activeElement))) return;
     closePicker();
     navigation.setAttribute('data-idle', '');
   }, IDLE_MS);
@@ -60,61 +70,72 @@ function setSelection(scene) {
   selected = scene;
   byId('floor-name').textContent = scene.floor;
   byId('place-name').textContent = scene.name;
-  floorButton.setAttribute('aria-label', '층 선택, 현재 ' + scene.floor);
   placeButton.setAttribute('aria-label', scene.floor + ' 뷰 선택, 현재 ' + scene.name);
   setThumbnail(byId('place-image'), scene);
-  navigation.hidden = false;
+  navigation.hidden = !entry.hidden;
 }
 
-function openPicker(kind) {
-  const wasOpen = !picker.hidden && picker.dataset.kind === kind;
+function openPicker() {
+  const wasOpen = !picker.hidden;
   closePicker();
   wakeControls();
   if (wasOpen || !selected) return;
-  const isFloor = kind === 'floor';
-  const opener = isFloor ? floorButton : placeButton;
-  const options = isFloor
-    ? [...new Set(scenes.map(scene => scene.floor))].map(floor => scenes.find(scene => scene.floor === floor))
-    : scenes.filter(scene => scene.floor === selected.floor);
-  picker.dataset.kind = kind;
-  picker.setAttribute('aria-label', isFloor ? '층 목록' : selected.floor + ' 뷰 목록');
-  for (const scene of options) {
+  picker.setAttribute('aria-label', selected.floor + ' 뷰 목록');
+  for (const scene of scenes.filter(item => item.floor === selected.floor)) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'option';
-    const active = isFloor ? selected.floor === scene.floor : selected.id === scene.id;
+    const active = selected.id === scene.id;
     if (active) button.setAttribute('aria-current', 'true');
-    if (isFloor) {
-      button.textContent = scene.floor;
-    } else {
-      const thumb = document.createElement('span');
-      thumb.className = 'thumb';
-      thumb.setAttribute('aria-hidden', 'true');
-      setThumbnail(thumb, scene);
-      const label = document.createElement('span');
-      label.textContent = scene.name;
-      button.append(thumb, label);
-    }
+    const thumb = document.createElement('span');
+    thumb.className = 'thumb';
+    thumb.setAttribute('aria-hidden', 'true');
+    setThumbnail(thumb, scene);
+    const label = document.createElement('span');
+    label.textContent = scene.name;
+    button.append(thumb, label);
     button.addEventListener('click', () => {
       closePicker(keyboardInput);
       if (!active || !errorCard.hidden) navigate(scene.id);
     });
     picker.append(button);
   }
-  opener.setAttribute('aria-expanded', 'true');
+  placeButton.setAttribute('aria-expanded', 'true');
   picker.hidden = false;
   if (keyboardInput) (picker.querySelector('[aria-current]') || picker.firstChild).focus();
+}
+
+function updateEntry(phase, percent = null) {
+  entry.hidden = false;
+  stage.inert = true;
+  navigation.hidden = true;
+  if (entryStatus.textContent !== entryPhases[phase]) entryStatus.textContent = entryPhases[phase];
+  if (percent === null) {
+    entryBar.removeAttribute('aria-valuenow');
+    entryPercent.textContent = '';
+  } else {
+    entryBar.setAttribute('aria-valuenow', String(percent));
+    entryBar.style.setProperty('--received', percent + '%');
+    entryPercent.textContent = percent + '%';
+  }
+}
+
+function dismissEntry() {
+  entry.hidden = true;
+  stage.inert = false;
+  navigation.hidden = !selected;
 }
 
 function setBusy(busy) {
   clearTimeout(spinnerTimer);
   byId('spinner').hidden = true;
   stage.setAttribute('aria-busy', String(busy));
-  if (busy) spinnerTimer = setTimeout(() => { byId('spinner').hidden = false; }, 240);
+  if (busy && entry.hidden) spinnerTimer = setTimeout(() => { byId('spinner').hidden = false; }, 240);
 }
 
 function showError(message, label, action) {
   setBusy(false);
+  dismissEntry();
   byId('error-message').textContent = message;
   byId('retry').textContent = label;
   retryAction = action;
@@ -135,6 +156,7 @@ function updateAddress(id, mode) {
 async function navigate(id, mode = 'push', force = false) {
   pending?.abort();
   pending = null;
+  if (buildingMap.isOpen) buildingMap.close();
   closePicker();
   errorCard.hidden = true;
   plannedNotice.hidden = true;
@@ -149,6 +171,7 @@ async function navigate(id, mode = 'push', force = false) {
   setSelection(scene);
   byId('announcement').textContent = '';
   if (scene.available === false) {
+    dismissEntry();
     setBusy(false);
     stage.hidden = true;
     plannedNotice.textContent = scene.floor + ' ' + scene.name + ' 파노라마를 준비하고 있습니다.';
@@ -156,17 +179,26 @@ async function navigate(id, mode = 'push', force = false) {
     return;
   }
   if (panorama.current?.scene.id === id && !panorama.current.lost && !force) {
+    dismissEntry();
     setBusy(false);
     return;
   }
   const controller = new AbortController();
   pending = controller;
+  const atEntry = !panorama.current;
+  if (atEntry) updateEntry('download');
   const timer = setTimeout(() => controller.abort(), 35000);
   setBusy(true);
   byId('announcement').textContent = scene.name + ' 불러오는 중';
   try {
-    await panorama.show(scene, controller.signal);
-    if (pending === controller) byId('announcement').textContent = scene.floor + ', ' + scene.name;
+    const report = atEntry ? (phase, percent) => {
+      if (pending === controller) updateEntry(phase, percent);
+    } : undefined;
+    await panorama.show(scene, controller.signal, report);
+    if (pending === controller) {
+      dismissEntry();
+      byId('announcement').textContent = scene.floor + ', ' + scene.name;
+    }
   } catch (error) {
     if (pending !== controller) return;
     const message = controller.signal.aborted ? "불러오기가 지연되었습니다. 연결을 확인해 주세요."
@@ -226,20 +258,21 @@ function readCatalog(data) {
 
 function followAddress() {
   const id = new URL(location.href).searchParams.get('scene') ?? startId;
-  navigate(aliases.get(id) ?? id, 'replace');
+  return navigate(aliases.get(id) ?? id, 'replace');
 }
 
 async function start() {
   errorCard.hidden = true;
+  updateEntry('catalog');
   setBusy(true);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch('./scenes.json', { signal: controller.signal, cache: 'no-cache' });
+    const response = await fetch('./scenes.json?v=824de16555', { signal: controller.signal, cache: 'no-cache' });
     if (!response.ok) throw new Error('목록 다운로드 오류');
     readCatalog(await response.json());
     setSelection(scenes.find(scene => scene.id === startId));
-    followAddress();
+    return followAddress();
   } catch {
     showError("장소 목록을 읽을 수 없습니다. 연결과 scenes.json 파일을 확인해 주세요.", "다시 시도", start);
   } finally {
@@ -247,8 +280,13 @@ async function start() {
   }
 }
 
-floorButton.addEventListener('click', () => openPicker('floor'));
-placeButton.addEventListener('click', () => openPicker('place'));
+placeButton.addEventListener('click', openPicker);
+mapButton.addEventListener('click', () => {
+  closePicker();
+  wakeControls();
+  const visible = !stage.hidden && panorama.current && !panorama.current.lost;
+  buildingMap.open(scenes, visible ? panorama.current.scene : selected);
+});
 byId('retry').addEventListener('click', () => retryAction?.());
 byId('return-scene').addEventListener('click', () => navigate(panorama.current.scene.id, 'replace'));
 window.addEventListener('popstate', () => { if (scenes.length) followAddress(); });
