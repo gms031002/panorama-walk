@@ -67,6 +67,61 @@
   padding: 10px clamp(16px, 4vw, 34px);
 }
 .map-toolbar h2 { margin: 0; font-size: 1.18rem; font-weight: 620; letter-spacing: -.045em; }
+.map-time {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: auto;
+  padding-inline: 3px;
+  border-radius: 999px;
+  background: #e7e7e5;
+  box-shadow: inset 0 0 0 1px #d5d5d2;
+}
+.map-time label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 54px;
+  min-height: 44px;
+  border-radius: inherit;
+  color: #595a57;
+  cursor: pointer;
+  touch-action: manipulation;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.map-time label svg { width: 16px; height: 16px; }
+.map-time input:checked + label { background: #313331; color: #fff; box-shadow: inset 0 0 0 3px #e7e7e5; }
+.map-time input:focus-visible + label { outline: 2px solid #454a49; outline-offset: 1px; }
+.map-night-layer {
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  visibility: hidden;
+  --map-day-arc: 360deg;
+}
+.map-night-layer::before, .map-night-layer::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  --map-sweep: conic-gradient(from 0deg at center, transparent 0deg var(--map-day-arc), #000 var(--map-day-arc) 360deg);
+  -webkit-mask-image: var(--map-sweep);
+  mask-image: var(--map-sweep);
+}
+.map-night-layer::before {
+  z-index: 2;
+  background: #fff;
+  mix-blend-mode: difference;
+}
+.map-night-layer::after {
+  z-index: 3;
+  background: #5f6770;
+  mix-blend-mode: color-dodge;
+}
+/* The daylight sector begins at twelve o'clock and expands clockwise. */
+#map-night:checked ~ .map-night-layer { visibility: visible; --map-day-arc: 0deg; }
 #map-title:focus { outline: none; }
 #map-message button, #map-extra button {
   border: 1px solid #c8c8c8;

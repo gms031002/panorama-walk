@@ -7,7 +7,7 @@
   <title>360° 공간 관람</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css?v=3304478b81">
-  <link rel="stylesheet" href="./map.css?v=1d868fbc02">
+  <link rel="stylesheet" href="./map.css?v=7796bd7a50">
   <script defer src="./vendor/pannellum/pannellum.js"></script>
   <script type="module" src="./tour.js?v=e58f020aef"></script>
 </head>
@@ -79,7 +79,50 @@
       <div class="map-layout">
         <div class="map-toolbar">
           <h2 id="map-title" tabindex="-1">건물 지도</h2>
+          <div class="map-time" role="radiogroup" aria-label="지도 시간대">
+            <input class="sr-only" type="radio" name="map-time" id="map-day" value="day" autocomplete="off" checked>
+            <label for="map-day">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+              낮
+            </label>
+            <input class="sr-only" type="radio" name="map-time" id="map-night" value="night" autocomplete="off">
+            <label for="map-night">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8.5 8.5 0 0 1 9.4 4a8.5 8.5 0 1 0 10.6 10.6Z"/></svg>
+              밤
+            </label>
+            <div class="map-night-layer" aria-hidden="true"></div>
+          </div>
         </div>
+        <script>
+          (() => {
+            const night = document.getElementById('map-night');
+            const group = night.parentElement;
+            const layer = group.querySelector('.map-night-layer');
+            const motion = matchMedia('(prefers-reduced-motion: reduce)');
+            let angle = night.checked ? 0 : 360;
+            let frame = 0;
+
+            function changeTime() {
+              cancelAnimationFrame(frame);
+              const start = performance.now();
+              const from = angle;
+              const target = night.checked ? 0 : 360;
+              const duration = motion.matches ? 0 : 760 * Math.abs(target - from) / 360;
+
+              function draw(now) {
+                const t = duration ? Math.min(1, Math.max(0, (now - start) / duration)) : 1;
+                angle = from + (target - from) * t * t * (3 - 2 * t);
+                layer.style.setProperty('--map-day-arc', angle + 'deg');
+                layer.style.visibility = angle === 360 ? 'hidden' : 'visible';
+                if (t < 1) frame = requestAnimationFrame(draw);
+              }
+              draw(start);
+            }
+
+            group.addEventListener('change', changeTime);
+            motion.addEventListener?.('change', changeTime);
+          })();
+        </script>
         <div id="map-field">
           <!-- entry-map:start -->
 <svg id="map-preview" viewBox="0 0 390 594" xmlns="http://www.w3.org/2000/svg" aria-label="층 선택">
