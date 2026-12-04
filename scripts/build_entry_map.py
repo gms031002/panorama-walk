@@ -45,6 +45,9 @@ for i,(name,data) in enumerate(floors.items()):
     street = data.get("street")
     if street:
         parts.extend(['<g class="map-street">', *(path(style,d) for style,d in street["drawing"]), '</g>'])
+    footprint = next((d for style,d in data["drawing"] if style == "slab"), None)
+    if footprint:
+        parts.append(path("map-cast", footprint))
     parts.extend(path(style,d) for style,d in data["drawing"])
     if street and street.get("walk"):
         px,py = street["walk"][0]
@@ -54,7 +57,7 @@ for i,(name,data) in enumerate(floors.items()):
     parts.append('</a></g>')
     ax,ay = data["anchor"]
     ly = height/2+((len(floors)-1)/2-i)*min(85,(height-48)/max(1,len(floors)-1))
-    leaders.append(f'<path d="M{x-ax*scale:.1f} {y+ay*scale:.1f}L{label_x+1:.1f} {ly:.1f}" fill="none" stroke="#828282" stroke-width=".8"/>')
+    leaders.append(f'<path d="M{x-ax*scale:.1f} {y+ay*scale:.1f}L{label_x+1:.1f} {ly:.1f}" fill="none" stroke="var(--map-line)" stroke-width=".8"/>')
     labels.append(f'<a {attrs} class="floor-label{active}" transform="translate({label_x:.1f} {ly:.1f})"><rect y="-15" width="44" height="30" rx="15"/><text x="22" y="5" text-anchor="middle">{label}</text></a>')
 parts.extend(['<g class="map-leaders">',*leaders,'</g>',*labels,'</svg>'])
 lookup = {s["id"]:s["floor"] for s in catalog["scenes"]}

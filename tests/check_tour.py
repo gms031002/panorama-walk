@@ -202,7 +202,7 @@ def test_map_motion(page, base):
         motion.goto(base + "?scene=honors-gallery")
         expect(motion.locator(".map-floor-button[aria-current]")).to_have_text("2층")
         group = motion.get_by_role("radiogroup", name="지도 시간대")
-        sun, moon = group.locator(".time-sun"), group.locator(".time-moon")
+        sun, moon = motion.locator(".map-world .world-sun"), motion.locator(".map-world .world-moon")
         expect(group.get_by_role("radio", name="낮")).to_be_checked()
         expect(sun).to_have_css("opacity", "1")
         expect(moon).to_have_css("opacity", "0")
@@ -212,40 +212,59 @@ def test_map_motion(page, base):
         def choose(mode):
             group.locator(f'label[for="map-{mode}"]').evaluate("label => label.click()")
 
-        def upper_corners():
-            with Image.open(io.BytesIO(motion.screenshot())) as shot:
-                return [max(shot.getpixel(point)[:3]) for point in ((40, 120), (350, 120))]
+        def light_state():
+            return motion.locator("#map-field").evaluate("""field => {
+              const position = name => {
+                const rect = field.querySelector(name).getBoundingClientRect();
+                return [rect.x + rect.width / 2, rect.y + rect.height / 2];
+              };
+              const sky = field.querySelector('.world-air').getContext('2d');
+              const red = x => sky.getImageData(x, 48, 1, 1).data[0];
+              const shadow = field.querySelector('#map-drawing .map-cast');
+              return {sun: position('.world-sun'), moon: position('.world-moon'), light: [red(20), red(48), red(76)],
+                shadow: new DOMMatrix(getComputedStyle(shadow).transform).e,
+                surface: Number(field.querySelector('#world-slab-light').getAttribute('cx')),
+                pose: field.querySelector('#map-drawing .map-sheet.is-current').style.transform};
+            }""")
 
-        assert min(upper_corners()) > 230
+        day = light_state()
+        assert min(day["light"]) > 230 and day["shadow"] < 0
         choose("night")
-        motion.clock.run_for(320)
-        left, right = upper_corners()
-        assert left < 40 and right > 230
+        motion.clock.run_for(640)
+        dusk = light_state()
+        left, middle, right = dusk["light"]
+        assert left > middle + 35 and middle > right + 35
+        assert dusk["sun"][0] < day["sun"][0] and dusk["sun"][1] > day["sun"][1]
+        assert dusk["moon"][1] < day["moon"][1] and dusk["pose"] == day["pose"]
+        assert 0 < float(sun.evaluate("el => getComputedStyle(el).opacity")) < 1
         assert 0 < float(moon.evaluate("el => getComputedStyle(el).opacity")) < 1
-        fraction = group.evaluate("el => el.style.getPropertyValue('--night-fraction')")
         choose("day")
-        assert group.evaluate("el => el.style.getPropertyValue('--night-fraction')") == fraction
-        motion.clock.run_for(420)
-        assert min(upper_corners()) > 230
+        assert light_state() == dusk
+        motion.clock.run_for(750)
+        assert light_state() == day
 
         choose("night")
-        motion.clock.run_for(1100)
+        motion.clock.run_for(1400)
         expect(moon).to_have_css("opacity", "1")
-        assert max(upper_corners()) < 40
+        expect(sun).to_have_css("opacity", "0")
+        night = light_state()
+        assert max(night["light"]) < 45 and night["shadow"] > 0 and night["surface"] < day["surface"]
+        assert night["moon"][0] > day["sun"][0] and night["moon"][1] == day["sun"][1]
+        assert night["pose"] == day["pose"]
+        motion.clock.run_for(2000)
+        assert group.get_attribute("data-orbiting") is None and light_state() == night
         motion.locator('.map-floor-button[data-choice="2층"]').evaluate("el => el.click()")
         expect(motion.locator('.map-tag[aria-current]')).to_have_text("명예 전시장")
         expect(group.get_by_role("radio", name="밤")).to_be_checked()
+        assert light_state()["moon"] == night["moon"]
         choose("day")
-        motion.clock.run_for(320)
-        left, right = upper_corners()
-        assert left < 40 and right > 230
-        motion.clock.run_for(1100)
-        assert min(upper_corners()) > 230
+        motion.clock.run_for(1400)
+        assert light_state()["light"] == day["light"]
         motion.clock.resume()
         motion.emulate_media(reduced_motion="reduce")
         motion.wait_for_function("matchMedia('(prefers-reduced-motion: reduce)').matches")
         choose("night")
-        assert group.get_attribute("data-sweeping") is None and max(upper_corners()) < 40
+        assert group.get_attribute("data-orbiting") is None and light_state()["light"] == night["light"]
 
 
 def test_map(page, base):
@@ -327,7 +346,7 @@ def test_map(page, base):
       const sheet = document.querySelector('.map-sheet[data-floor="4층"]');
       window.mapLift = sheet.getAnimations().some(a => {
         const frames = a.effect.getKeyframes();
-        if (a.effect.getTiming().duration !== 320 || frames.length !== 4) return false;
+        if (a.effect.getTiming().duration !== 340 || frames.length !== 4) return false;
         const [approach, settle, end] = frames.slice(1).map(f => new DOMMatrix(f.transform).f);
         return approach > end && settle < end;
       });

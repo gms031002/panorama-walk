@@ -2,10 +2,10 @@ import { downloadBlob } from './panorama.js?v=de22950e9b';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const markerColor = 'var(--map-marker)';
-const paper = 'var(--map-paper)';
+const paper = 'var(--map-chip)';
 const furnitureStyles = new Set(['furnSide', 'top', 'seat', 'chairBack']);
 const floorMotion = {
-  duration: 320,
+  duration: 340,
   approachDepth: 12,
   settle: 1,
   approachEnd: .62,
@@ -235,6 +235,8 @@ export class BuildingMap {
         for (const [style, d] of data.street.drawing) street.append(svgElement('path', {class: style, d}));
         g.append(street);
       }
+      const footprint = data.drawing.find(([style]) => style === 'slab');
+      if (footprint) g.append(svgElement('path', { class: 'map-cast', d: footprint[1], 'fill-rule': 'evenodd' }));
       for (const [style, d] of data.drawing) {
         const path = svgElement('path', { class: style, d, 'fill-rule': 'evenodd' });
         if (furnitureStyles.has(style)) path.classList.add('map-furniture');
