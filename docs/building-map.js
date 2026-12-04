@@ -1,3 +1,5 @@
+import { downloadBlob } from './panorama.js?v=de22950e9b';
+
 const svgNS = 'http://www.w3.org/2000/svg';
 const markerColor = 'var(--map-marker)';
 const paper = 'var(--map-paper)';
@@ -85,6 +87,7 @@ export class BuildingMap {
     this.title = el('map-title');
     this.hint = el('map-hint');
     this.key = el('map-key');
+    this.currentLabel = el('map-current-label') || this.key.firstElementChild.lastChild;
     this.status = el('map-status');
     this.sheets = new Map();
     this.motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -95,10 +98,14 @@ export class BuildingMap {
     if (!dialog.showModal) dialog.addEventListener('keydown', event => {
       if (event.key === 'Escape') { event.preventDefault(); this.goBack(); }
     });
+    let resizeFrame = 0;
     const resize = () => {
-      if (!this.isOpen || !this.data) return;
-      const size = this.field.clientWidth + '/' + this.field.clientHeight;
-      if (size !== this.fieldSize) this.render();
+      if (!this.isOpen || !this.data || resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        const size = this.field.clientWidth + '/' + this.field.clientHeight;
+        if (this.isOpen && size !== this.fieldSize) this.render();
+      });
     };
     if ('ResizeObserver' in window) new ResizeObserver(resize).observe(this.field);
     else window.addEventListener('resize', resize);
@@ -107,19 +114,22 @@ export class BuildingMap {
 
   get isOpen() { return this.dialog.open || this.dialog.hasAttribute('open'); }
 
-  open(scenes, current) {
-    if (!current || this.isOpen) return;
+  open(scenes, current, { landing = false } = {}) {
     this.scenes = scenes;
     this.current = current;
     this.floors = [...new Set(scenes.map(scene => scene.floor))];
-    this.floor = null;
+    this.landing = landing;
+    this.floor = landing ? current?.floor ?? null : null;
     this.updateHeader();
-    if (this.dialog.showModal) this.dialog.showModal();
-    else this.dialog.setAttribute('open', '');
+    if (!this.isOpen) {
+      if (this.dialog.showModal) this.dialog.showModal();
+      else this.dialog.setAttribute('open', '');
+    }
     this.dialog.setAttribute('aria-modal', 'true');
     if (this.data) {
       this.render();
-      this.focusSelection();
+      if (landing) this.title.focus({ preventScroll: true });
+      else this.focusSelection();
     } else {
       this.load();
     }
@@ -133,21 +143,27 @@ export class BuildingMap {
 
   goBack() {
     if (this.floor) this.showFloor(null);
-    else this.close();
+    else if (!this.landing) this.close();
   }
 
   updateHeader() {
     this.dialog.dataset.mode = this.floor ? 'views' : 'floors';
     this.title.textContent = this.floor ? this.floor + ' 관람 지점' : '건물 지도';
     this.targets.setAttribute('aria-label', this.floor ? this.floor + ' 관람 지점' : '층 선택');
+    this.extra.setAttribute('aria-label', this.floor ? '관람 지점 목록' : '층 목록');
+    this.back.hidden = this.landing && !this.floor;
     this.back.setAttribute('aria-label', this.floor ? '뒤로, 건물 전체로' : '뒤로, 파노라마로');
-    this.hint.hidden = Boolean(this.floor);
-    this.key.hidden = !this.floor;
+    const showKey = Boolean(this.floor && (!this.landing || this.current?.floor === this.floor));
+    this.hint.textContent = this.floor ? '관람할 장소를 선택하세요' : '둘러볼 층을 선택하세요';
+    this.hint.hidden = showKey;
+    this.key.hidden = !showKey;
+    this.currentLabel.textContent = this.landing ? 'QR 위치' : '현재 뷰';
   }
 
-  async load() {
+  async load(onProgress) {
     if (this.loading) return;
     this.loading = true;
+    this.retry.disabled = true;
     this.extra.hidden = true;
     this.extra.replaceChildren();
     this.setMessage('지도를 불러오는 중입니다.');
@@ -156,25 +172,25 @@ export class BuildingMap {
     try {
       const response = await fetch('./building-map.json?v=db4d220050', { signal: controller.signal });
       if (!response.ok) throw new Error('map download');
-      const data = await response.json();
+      const blob = await downloadBlob(response, onProgress);
+      const data = JSON.parse(await blob.text());
       const entries = Object.entries(data);
       if (!entries.length || entries.some(([, f]) => !Array.isArray(f.bounds) || f.bounds.length !== 4
         || !f.bounds.every(Number.isFinite) || f.bounds[2] <= f.bounds[0] || f.bounds[3] <= f.bounds[1]
         || !Array.isArray(f.drawing))) throw new Error('map geometry');
       this.makeSheets(entries);
       this.data = new Map(entries);
+    } catch {
+      this.makeSheets([]);
+      this.data = new Map();
+    } finally {
+      clearTimeout(timeout);
+      this.loading = false;
+      this.retry.disabled = false;
       if (this.isOpen) {
         this.render();
         this.focusSelection();
       }
-    } catch {
-      if (this.isOpen) {
-        this.setMessage('도면을 불러오지 못했습니다.', true);
-        this.status.textContent = '도면을 불러오지 못했습니다.';
-      }
-    } finally {
-      clearTimeout(timeout);
-      this.loading = false;
     }
   }
 
@@ -225,7 +241,7 @@ export class BuildingMap {
   }
 
   focusSelection(previousFloor) {
-    const wanted = this.floor ? this.current.id : previousFloor || this.current.floor;
+    const wanted = this.floor ? this.current?.id : previousFloor || this.current?.floor;
     const buttons = [...this.targets.children, ...this.extra.children];
     (buttons.find(b => b.dataset.choice === wanted) || buttons[0] || this.back).focus({ preventScroll: true });
   }
@@ -292,7 +308,7 @@ export class BuildingMap {
           const y=height/2+((levels.length-1)/2-i)*step;
           const b=button(level,'map-floor-button',()=>this.showFloor(level));
           b.dataset.choice=level;
-          if (level===this.current.floor) b.setAttribute('aria-current','true');
+          if (level===this.current?.floor) b.setAttribute('aria-current','true');
           b.style.left=labelX+'px'; b.style.top=y+'px'; this.targets.append(b);
           const anchor = data.anchor || [data.bounds[0], (data.bounds[1] + data.bounds[3]) / 2];
           this.line(screenPoint(anchor, pose),
@@ -326,6 +342,7 @@ export class BuildingMap {
     } else if (!bounds) {
       this.addList(this.floors, level=>this.showFloor(level));
     }
+    if (!this.data.size) this.setMessage('도면을 불러오지 못했습니다. 아래 목록에서 선택할 수 있습니다.', true);
     for (const [level, g] of this.sheets) {
       const pose = poses.get(level);
       const visible = Boolean(pose && (!this.floor || level===this.floor));
@@ -337,7 +354,7 @@ export class BuildingMap {
       }
       const target = pose && matrix(pose.scale,pose.x,pose.y);
       this.positionSheet(g,target,visible,moved && level===moved,Boolean(moved));
-      g.classList.toggle('is-current', level===this.current.floor);
+      g.classList.toggle('is-current', level===this.current?.floor);
     }
     if (!moved && oldFocus) [...this.targets.children,...this.extra.children]
       .find(b=>b.dataset.choice===oldFocus)?.focus({preventScroll:true});
@@ -372,10 +389,10 @@ export class BuildingMap {
     const inset = Math.max(8, Math.min(24,width*.035));
     for (const {p,side,y} of slots) {
       const b=button(p.scene.name,'map-tag',()=>this.visit(p.scene));
-      const active=p.scene.id===this.current.id;
+      const active=p.scene.id===this.current?.id;
       if (active) b.setAttribute('aria-current','location');
       b.dataset.choice=p.scene.id;
-      b.setAttribute('aria-label',p.scene.name+(active?', 현재 뷰':'')+' 관람');
+      b.setAttribute('aria-label',p.scene.name+(active?', '+this.currentLabel.textContent:'')+' 관람');
       b.style.top=y+'px';
       this.targets.append(b);
       const gap = Math.min(58, width * .14);
@@ -389,7 +406,7 @@ export class BuildingMap {
     }
     for (const p of points) {
       const pin=svgElement('g',{class:'map-pin','data-place':p.scene.id,transform:'translate('+p.x+' '+p.y+')'});
-      pin.append(svgElement('circle',{r:9,fill:paper}),svgElement('circle',{r:6,fill:p.scene.id===this.current.id?markerColor:paper,
+      pin.append(svgElement('circle',{r:9,fill:paper}),svgElement('circle',{r:6,fill:p.scene.id===this.current?.id?markerColor:paper,
         stroke:markerColor,'stroke-width':2.3}),svgElement('circle',{r:17,fill:'transparent'}));
       pin.addEventListener('click',()=>this.visit(p.scene));
       this.pins.append(pin);
@@ -406,6 +423,7 @@ export class BuildingMap {
     for (const item of items) {
       const b=button(typeof item==='string'?item:item.name,'',()=>action(item));
       b.dataset.choice=typeof item==='string'?item:item.id;
+      if (typeof item !== 'string' && item.id === this.current?.id) b.setAttribute('aria-current', 'location');
       this.extra.append(b);
     }
     this.extra.hidden=!this.extra.childElementCount;

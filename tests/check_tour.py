@@ -61,6 +61,17 @@ def tap_page(page):
     page.touchscreen.tap(32, 90)
 
 
+def enter_from_map(page, scene, *, overview=False):
+    expect(page.locator("#building-map")).to_be_visible()
+    if overview:
+        expect(page.locator("#map-back")).to_be_hidden()
+        page.locator(f'.map-floor-button[data-choice="{scene["floor"]}"]').tap()
+    else:
+        expect(page.locator(".map-tag[aria-current]")).to_have_text(scene["name"])
+        expect(page.locator("#map-current-label")).to_have_text("QR 위치")
+    page.locator(f'.map-tag[data-choice="{scene["id"]}"]').tap()
+
+
 def pick(page, scene):
     tap_page(page)
     if page.locator("#floor-name").inner_text() != scene["floor"]:
@@ -82,6 +93,7 @@ def test_floor_views(page, base):
     previous_size = page.viewport_size
     page.set_viewport_size({"width": 320, "height": 568})
     page.goto(base)
+    enter_from_map(page, FIRST, overview=True)
     loaded(page, FIRST)
     for floor, entries in groups.items():
         tap_page(page)
@@ -121,8 +133,23 @@ def test_navigation(page, base):
     photos = []
     page.on("request", lambda req: photos.append(urlsplit(req.url).path) if "/panoramas/" in req.url else None)
     page.goto(base)
+    expect(page.locator(".map-floor-button")).to_have_count(5)
+    expect(page.locator(".map-floor-button[aria-current]")).to_have_count(0)
+    expect(page.locator("#stage")).to_be_hidden()
+    expect(page.locator("#navigation")).to_be_hidden()
+    page.keyboard.press("Escape")
+    expect(page.locator("#building-map")).to_be_visible()
+    assert page.url == base and not photos
+    enter_from_map(page, FIRST, overview=True)
     loaded(page, FIRST)
     assert photos == ["/docs/" + FIRST["panorama"]], photos
+    page.go_back()
+    expect(page.locator(".map-floor-button")).to_have_count(5)
+    expect(page.locator("#stage")).to_be_hidden()
+    assert page.url == base
+    page.go_forward()
+    expect(page.locator("#building-map")).to_be_hidden()
+    loaded(page, FIRST)
     yaw, pitch, focal = page.evaluate(CAMERA)
     assert math.isclose(yaw, math.radians(FIRST["yaw"]), abs_tol=1e-5)
     assert math.isclose(pitch, math.radians(FIRST["pitch"]), abs_tol=1e-5)
@@ -150,6 +177,9 @@ def test_navigation(page, base):
     loaded(page, THIRD)
     photos.clear()
     page.reload()
+    expect(page.locator(".map-tag[aria-current]")).to_have_text(THIRD["name"])
+    assert not photos
+    enter_from_map(page, THIRD)
     loaded(page, THIRD)
     assert photos == ["/docs/" + THIRD["panorama"]], photos
     for w, h in [(844, 390), (320, 568)]:
@@ -167,6 +197,7 @@ def test_navigation(page, base):
 def test_map(page, base):
     cafe = next(scene for scene in SCENES if scene["id"] == "cafe-lounge")
     page.goto(base + "?scene=" + cafe["id"])
+    enter_from_map(page, cafe)
     loaded(page, cafe)
     initial = page.evaluate(CAMERA)
     page.locator("#stage").focus()
@@ -270,6 +301,8 @@ def test_map(page, base):
 
     page.route("**/building-map.json*", lambda route: route.fulfill(status=503))
     page.reload()
+    expect(page.locator("#map-retry")).to_be_visible()
+    page.locator("#map-extra").get_by_role("button", name=cafe["name"], exact=True).tap()
     loaded(page, cafe)
     page.locator("#map-button").tap()
     expect(page.locator("#map-retry")).to_be_visible()
@@ -286,28 +319,33 @@ def test_map(page, base):
 
 def test_entry_loading(page):
     photo = (ROOT / "docs" / FIRST["panorama"]).read_bytes()
-    halfway = (len(photo) + 1) // 2
+    geometry = (ROOT / "docs" / "building-map.json").read_bytes()
     for known_size in (True, False):
         motion = "no-preference" if known_size else "reduce"
         logo_file = "geurim-majung.gif" if known_size else "geurim-majung-still.png"
         page.emulate_media(reduced_motion=motion)
-        catalog_gate, photo_gate = Event(), Event()
+        catalog_gate, map_gate, photo_gate = Event(), Event(), Event()
         class SlowRequest(QuietHandler):
             def do_GET(self):
                 path = urlsplit(self.path).path
                 if path == "/docs/scenes.json":
                     catalog_gate.wait(12)
-                if path != "/docs/" + FIRST["panorama"]:
+                if path == "/docs/building-map.json":
+                    payload, mime, gate = geometry, "application/json", map_gate
+                elif path == "/docs/" + FIRST["panorama"]:
+                    payload, mime, gate = photo, "image/jpeg", photo_gate
+                else:
                     return super().do_GET()
+                halfway = (len(payload) + 1) // 2
                 self.send_response(200)
-                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Type", mime)
                 if known_size:
-                    self.send_header("Content-Length", str(len(photo)))
+                    self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
-                self.wfile.write(photo[:halfway])
+                self.wfile.write(payload[:halfway])
                 self.wfile.flush()
-                photo_gate.wait(12)
-                self.wfile.write(photo[halfway:])
+                gate.wait(12)
+                self.wfile.write(payload[halfway:])
 
         with ThreadingHTTPServer(("127.0.0.1", 0), partial(SlowRequest, directory=str(ROOT))) as server:
             Thread(target=server.serve_forever, daemon=True).start()
@@ -323,7 +361,15 @@ def test_entry_loading(page):
                 }""", arg=logo_file)
                 expect(page.locator("#entry-status")).to_have_text("관람 지점 확인 중")
                 catalog_gate.set()
+                expect(page.locator("#entry-status")).to_have_text("건물 지도 받는 중")
+                if known_size:
+                    expect(page.locator("#entry-progress")).to_have_attribute("aria-valuenow", "50")
+                else:
+                    expect(page.locator("#entry-progress[aria-valuenow]")).to_have_count(0)
+                map_gate.set()
+                enter_from_map(page, FIRST, overview=True)
                 expect(page.locator("#entry-status")).to_have_text("파노라마 받는 중")
+                expect(page.locator(".entry-brand")).to_be_hidden()
                 if known_size:
                     expect(page.locator("#entry-progress")).to_have_attribute("aria-valuenow", "50")
                     expect(page.locator("#entry-percent")).to_have_text("50%")
@@ -337,6 +383,7 @@ def test_entry_loading(page):
                 expect(page.locator("#navigation")).to_be_visible()
             finally:
                 catalog_gate.set()
+                map_gate.set()
                 photo_gate.set()
                 server.shutdown()
                 page.emulate_media(reduced_motion="no-preference")
@@ -371,6 +418,7 @@ def test_gestures(page, engine):
 
 def test_failures(page, base):
     page.goto(base + "?scene=" + FIRST["id"])
+    enter_from_map(page, FIRST)
     loaded(page, FIRST)
     resource = "**/" + OTHER["panorama"]
     page.route(resource, lambda route: route.fulfill(status=404))
@@ -385,12 +433,14 @@ def test_failures(page, base):
     Image.new("RGB", (32, 32)).save(square, "JPEG")
     page.route(resource, lambda route: route.fulfill(content_type="image/jpeg", body=square.getvalue()))
     page.reload()
+    enter_from_map(page, OTHER)
     expect(page.locator("#error-message")).to_contain_text("2:1")
     page.unroute(resource)
     page.locator("#retry").tap()
     loaded(page, OTHER)
     page.route(resource, lambda route: route.fulfill(status=200, content_type="image/jpeg", body=b"\xff\xd8bad-image"))
     page.reload()
+    enter_from_map(page, OTHER)
     expect(page.locator("#error-message")).to_contain_text("JPG")
     page.unroute(resource)
     page.locator("#retry").tap()
@@ -398,6 +448,7 @@ def test_failures(page, base):
     page.goto(base + "?scene=unknown-sample-id")
     expect(page.locator("#error-message")).to_contain_text("등록되지")
     page.locator("#retry").tap()
+    enter_from_map(page, FIRST)
     loaded(page, FIRST)
     page.route("**/scenes.json*", lambda route: route.fulfill(content_type="application/json", body="{"))
     page.reload()
@@ -405,6 +456,7 @@ def test_failures(page, base):
     expect(page.locator("#entry-loading")).to_be_hidden()
     page.unroute("**/scenes.json*")
     page.locator("#retry").tap()
+    enter_from_map(page, FIRST)
     loaded(page, FIRST)
 
 
@@ -441,6 +493,7 @@ def test_qr(page, base):
             decoded = zxingcpp.read_barcode(image)
             assert decoded and decoded.text == url == base + "?scene=" + scene["id"]
             page.goto(decoded.text)
+            enter_from_map(page, scene)
             check_view(page, scene)
 
 
@@ -448,6 +501,7 @@ def test_previous_addresses(page, base):
     for old_id, current_id in CATALOG.get("aliases", {}).items():
         scene = next(item for item in SCENES if item["id"] == current_id)
         page.goto(base + "?utm_source=panel&scene=" + old_id)
+        enter_from_map(page, scene)
         loaded(page, scene)
         assert parse_qs(urlsplit(page.url).query) == {"utm_source": ["panel"], "scene": [current_id]}
 

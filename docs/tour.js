@@ -1,5 +1,5 @@
-import { Panorama } from './panorama.js?v=51f99837fc';
-import { BuildingMap } from './building-map.js?v=6fd378d58f';
+import { Panorama } from './panorama.js?v=de22950e9b';
+import { BuildingMap } from './building-map.js?v=73c2c49b09';
 
 const byId = id => document.getElementById(id);
 const navigation = byId('navigation');
@@ -13,7 +13,8 @@ const entry = byId('entry-loading');
 const entryBar = byId('entry-progress');
 const entryStatus = byId('entry-status');
 const entryPercent = byId('entry-percent');
-const entryPhases = { catalog: '관람 지점 확인 중', download: '파노라마 받는 중', decode: '화면 준비 중' };
+const entryBrand = entry.querySelector('.entry-brand');
+const entryPhases = { catalog: '관람 지점 확인 중', map: '건물 지도 받는 중', download: '파노라마 받는 중', decode: '화면 준비 중' };
 const IDLE_MS = 6500;
 const sceneIdPattern = /^[a-z0-9][a-z0-9_-]*$/;
 let scenes = [];
@@ -30,9 +31,8 @@ const panorama = new Panorama(stage, scene => {
   if (pending || selected?.id !== scene.id) return;
   showError("360° 화면이 중단되었습니다.", "다시 시도", () => navigate(scene.id, 'replace', true));
 });
-const buildingMap = new BuildingMap(byId('building-map'), scene => {
-  if (scene.id !== selected?.id || !errorCard.hidden) navigate(scene.id);
-}, () => {
+const buildingMap = new BuildingMap(byId('building-map'), scene => navigate(scene.id), () => {
+  if (navigation.hidden) return;
   wakeControls();
   mapButton.focus({ preventScroll: true });
 });
@@ -107,6 +107,7 @@ function openPicker() {
 
 function updateEntry(phase, percent = null) {
   entry.hidden = false;
+  entryBrand.hidden = phase === 'download' || phase === 'decode';
   stage.inert = true;
   navigation.hidden = true;
   if (entryStatus.textContent !== entryPhases[phase]) entryStatus.textContent = entryPhases[phase];
@@ -145,12 +146,29 @@ function showError(message, label, action) {
   wakeControls();
 }
 
-function updateAddress(id, mode) {
+function updateAddress(id, mode, view = 'panorama') {
   const url = new URL(location.href);
-  if (url.searchParams.get('scene') === id) return;
-  url.searchParams.set('scene', id);
-  if (mode === 'push') history.pushState(null, '', url);
-  else history.replaceState(null, '', url);
+  if (url.searchParams.get('scene') === id) {
+    if (history.state?.tourView === view) return;
+  } else if (id === null) url.searchParams.delete('scene');
+  else url.searchParams.set('scene', id);
+  const state = { ...history.state, tourView: view };
+  if (mode === 'push') history.pushState(state, '', url);
+  else history.replaceState(state, '', url);
+}
+
+function showEntryMap(target) {
+  pending?.abort();
+  pending = null;
+  closePicker();
+  selected = null;
+  errorCard.hidden = true;
+  plannedNotice.hidden = true;
+  stage.hidden = true;
+  setBusy(false);
+  dismissEntry();
+  updateAddress(target?.id ?? null, 'replace', 'map');
+  buildingMap.open(scenes, target, { landing: true });
 }
 
 async function navigate(id, mode = 'push', force = false) {
@@ -164,7 +182,7 @@ async function navigate(id, mode = 'push', force = false) {
   wakeControls();
   const scene = scenes.find(item => item.id === id);
   if (!scene) {
-    showError("등록되지 않은 장소 주소입니다.", "시작 장소 열기", () => navigate(startId, 'replace'));
+    showError("등록되지 않은 장소 주소입니다.", "시작 장소 지도 열기", () => showEntryMap(scenes.find(item => item.id === startId)));
     return;
   }
   updateAddress(id, mode);
@@ -256,9 +274,13 @@ function readCatalog(data) {
   startId = first;
 }
 
-function followAddress() {
-  const id = new URL(location.href).searchParams.get('scene') ?? startId;
-  return navigate(aliases.get(id) ?? id, 'replace');
+function followAddress(firstVisit = false) {
+  const requested = new URL(location.href).searchParams.get('scene');
+  const id = aliases.get(requested) ?? requested;
+  if (id === null) return showEntryMap(null);
+  const target = scenes.find(scene => scene.id === id);
+  if (target && (firstVisit || history.state?.tourView === 'map')) return showEntryMap(target);
+  return navigate(id, 'replace');
 }
 
 async function start() {
@@ -271,8 +293,9 @@ async function start() {
     const response = await fetch('./scenes.json?v=5880beeada', { signal: controller.signal, cache: 'no-cache' });
     if (!response.ok) throw new Error('목록 다운로드 오류');
     readCatalog(await response.json());
-    setSelection(scenes.find(scene => scene.id === startId));
-    return followAddress();
+    updateEntry('map');
+    await buildingMap.load(percent => updateEntry('map', percent));
+    return followAddress(true);
   } catch {
     showError("장소 목록을 읽을 수 없습니다. 연결과 scenes.json 파일을 확인해 주세요.", "다시 시도", start);
   } finally {
@@ -289,7 +312,7 @@ mapButton.addEventListener('click', () => {
 });
 byId('retry').addEventListener('click', () => retryAction?.());
 byId('return-scene').addEventListener('click', () => navigate(panorama.current.scene.id, 'replace'));
-window.addEventListener('popstate', () => { if (scenes.length) followAddress(); });
+window.addEventListener('popstate', () => { if (buildingMap.data) followAddress(); });
 document.addEventListener('pointerdown', event => {
   keyboardInput = false;
   if (!navigation.contains(event.target)) closePicker();
