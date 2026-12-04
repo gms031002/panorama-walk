@@ -1,5 +1,5 @@
 import { Panorama } from './panorama.js?v=de22950e9b';
-import { BuildingMap } from './building-map.js?v=2786060f28';
+import { BuildingMap } from './building-map.js?v=e8657475c5';
 
 const byId = id => document.getElementById(id);
 const navigation = byId('navigation');

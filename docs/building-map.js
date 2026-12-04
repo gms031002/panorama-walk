@@ -4,7 +4,14 @@ const svgNS = 'http://www.w3.org/2000/svg';
 const markerColor = 'var(--map-marker)';
 const paper = 'var(--map-paper)';
 const furnitureStyles = new Set(['furnSide', 'top', 'seat', 'chairBack']);
-const motionTime = 320;
+const floorMotion = {
+  duration: 320,
+  approachDepth: 12,
+  settle: 1,
+  approachEnd: .62,
+  riseEnd: .88,
+  ease: 'cubic-bezier(.2,.76,.26,1)',
+};
 
 function svgElement(tag, attributes = {}) {
   const element = document.createElementNS(svgNS, tag);
@@ -109,7 +116,10 @@ export class BuildingMap {
     };
     if ('ResizeObserver' in window) new ResizeObserver(resize).observe(this.field);
     else window.addEventListener('resize', resize);
-    this.motion.addEventListener?.('change', () => { if (this.isOpen && this.data) this.render(); });
+    this.motion.addEventListener?.('change', () => {
+      this.svg.classList.remove('map-arriving');
+      if (this.isOpen && this.data) this.render();
+    });
   }
 
   get isOpen() { return this.dialog.open || this.dialog.hasAttribute('open'); }
@@ -122,6 +132,14 @@ export class BuildingMap {
     const preview = this.dialog.querySelector('#map-preview');
     this.floor = this.floors.includes(preview?.dataset.choice) ? preview.dataset.choice : null;
     this.overviewFloor = current?.floor ?? (landing && this.floors.includes('3층') ? '3층' : null);
+    if (!this.isOpen || preview) {
+      // Continue the first-paint reveal at the same time when the live SVG replaces it.
+      const now = performance.now();
+      const started = !this.floor && preview?.dataset.riseStarted ? Number(preview.dataset.riseStarted) : now;
+      this.svg.style.setProperty('--map-intro-age', Math.max(0, now - started) + 'ms');
+      this.svg.toggleAttribute('data-arrive-together', Boolean(this.floor));
+      this.svg.classList.toggle('map-arriving', !this.motion.matches);
+    }
     this.dialog.removeAttribute('data-preview');
     preview?.remove();
     this.updateHeader();
@@ -141,6 +159,7 @@ export class BuildingMap {
 
   close() {
     if (!this.isOpen) return;
+    this.svg.classList.remove('map-arriving');
     if (this.dialog.close) this.dialog.close();
     else { this.dialog.removeAttribute('open'); this.onClose(); }
   }
@@ -208,6 +227,8 @@ export class BuildingMap {
     this.svg.replaceChildren();
     this.sheets.clear();
     for (const [floor, data] of entries) {
+      const wrapper = svgElement('g', { class: 'map-rise' });
+      wrapper.style.setProperty('--map-order', this.sheets.size);
       const g = svgElement('g', { class: 'map-sheet', 'data-floor': floor });
       if (data.street) {
         const street = svgElement('g', { class: 'map-street' });
@@ -229,7 +250,8 @@ export class BuildingMap {
       }
       g.addEventListener('click', () => { if (!this.floor) this.showFloor(floor); });
       this.sheets.set(floor, g);
-      this.svg.append(g);
+      wrapper.append(g);
+      this.svg.append(wrapper);
     }
     this.leaders = svgElement('g', { class: 'map-leaders' });
     this.pins = svgElement('g');
@@ -237,9 +259,11 @@ export class BuildingMap {
   }
 
   showFloor(floor) {
+    if (floor === this.floor) return;
     const moved = floor || this.floor;
     this.floor = floor;
     this.render(moved);
+    this.svg.classList.remove('map-arriving');
     this.focusSelection(moved);
     this.status.textContent = floor ? floor + ' 관람 지점' : '전체 층';
   }
@@ -365,19 +389,29 @@ export class BuildingMap {
   }
 
   positionSheet(g, target, visible, lift, animate) {
-    const wasAt = getComputedStyle(g).transform;
-    const oldOpacity = getComputedStyle(g).opacity;
+    const previous = getComputedStyle(g);
+    const wasAt = previous.transform;
+    const oldOpacity = Number(previous.opacity);
     g.getAnimations?.().forEach(animation => animation.cancel());
     if (target) g.style.transform = target;
     g.style.opacity = visible ? '1' : '0';
     g.style.pointerEvents = visible && !this.floor ? 'auto' : 'none';
     if (!animate || this.motion.matches || !g.animate || !target || wasAt==='none') return;
     if (lift) {
-      const raised = new DOMMatrix(wasAt);
-      raised.f -= Math.min(9,this.field.clientHeight*.035);
-      const frames = [{transform:wasAt}, {transform:raised.toString(),offset:.20}, {transform:target}];
-      g.animate(frames,{duration:motionTime,easing:'cubic-bezier(.22,.72,.28,1)'});
-    } else if (Number(oldOpacity)!==Number(visible)) {
+      const from = new DOMMatrix(wasAt);
+      const wrapper = getComputedStyle(g.parentElement);
+      if (wrapper.transform !== 'none') from.f += new DOMMatrix(wrapper.transform).f;
+      const below = new DOMMatrix(target);
+      below.f += floorMotion.approachDepth;
+      const settled = new DOMMatrix(target);
+      settled.f -= floorMotion.settle;
+      g.animate([
+        { transform: from.toString(), opacity: oldOpacity * Number(wrapper.opacity), easing: floorMotion.ease },
+        { transform: below.toString(), opacity: 1, offset: floorMotion.approachEnd, easing: floorMotion.ease },
+        { transform: settled.toString(), opacity: 1, offset: floorMotion.riseEnd, easing: 'ease-out' },
+        { transform: target, opacity: 1 },
+      ], { duration: floorMotion.duration });
+    } else if (oldOpacity !== Number(visible)) {
       g.animate([{opacity:oldOpacity},{opacity:visible?1:0}],{duration:visible?220:150});
     }
   }
@@ -418,7 +452,7 @@ export class BuildingMap {
     this.addList(overflow.map(p=>p.scene),scene=>this.visit(scene));
     if (entering && !this.motion.matches && this.pins.animate) {
       for (const el of [this.pins,this.leaders,this.targets]) {
-        el.animate([{opacity:0},{opacity:0,offset:.4},{opacity:1}],{duration:motionTime});
+        el.animate([{opacity:0},{opacity:0,offset:.4},{opacity:1}],{duration:floorMotion.duration});
       }
     }
   }

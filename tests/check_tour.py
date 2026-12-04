@@ -195,6 +195,59 @@ def test_navigation(page, base):
     page.set_viewport_size({"width": 390, "height": 844})
 
 
+def test_map_motion(page, base):
+    # Stop the animation clock at repeatable frames, including on a mobile WebKit viewport.
+    with page.context.browser.new_page(viewport={"width": 390, "height": 780}, device_scale_factor=1,
+                                       is_mobile=True, has_touch=True, color_scheme="dark") as motion:
+        motion.goto(base + "?scene=honors-gallery")
+        expect(motion.locator(".map-floor-button[aria-current]")).to_have_text("2층")
+        group = motion.get_by_role("radiogroup", name="지도 시간대")
+        sun, moon = group.locator(".time-sun"), group.locator(".time-moon")
+        expect(group.get_by_role("radio", name="낮")).to_be_checked()
+        expect(sun).to_have_css("opacity", "1")
+        expect(moon).to_have_css("opacity", "0")
+        motion.clock.install(time="2026-01-01T12:00:00Z")
+        motion.clock.pause_at("2026-01-01T12:00:02Z")
+
+        def choose(mode):
+            group.locator(f'label[for="map-{mode}"]').evaluate("label => label.click()")
+
+        def upper_corners():
+            with Image.open(io.BytesIO(motion.screenshot())) as shot:
+                return [max(shot.getpixel(point)[:3]) for point in ((40, 120), (350, 120))]
+
+        assert min(upper_corners()) > 230
+        choose("night")
+        motion.clock.run_for(320)
+        left, right = upper_corners()
+        assert left < 40 and right > 230
+        assert 0 < float(moon.evaluate("el => getComputedStyle(el).opacity")) < 1
+        fraction = group.evaluate("el => el.style.getPropertyValue('--night-fraction')")
+        choose("day")
+        assert group.evaluate("el => el.style.getPropertyValue('--night-fraction')") == fraction
+        motion.clock.run_for(420)
+        assert min(upper_corners()) > 230
+
+        choose("night")
+        motion.clock.run_for(1100)
+        expect(moon).to_have_css("opacity", "1")
+        assert max(upper_corners()) < 40
+        motion.locator('.map-floor-button[data-choice="2층"]').evaluate("el => el.click()")
+        expect(motion.locator('.map-tag[aria-current]')).to_have_text("명예 전시장")
+        expect(group.get_by_role("radio", name="밤")).to_be_checked()
+        choose("day")
+        motion.clock.run_for(320)
+        left, right = upper_corners()
+        assert left < 40 and right > 230
+        motion.clock.run_for(1100)
+        assert min(upper_corners()) > 230
+        motion.clock.resume()
+        motion.emulate_media(reduced_motion="reduce")
+        motion.wait_for_function("matchMedia('(prefers-reduced-motion: reduce)').matches")
+        choose("night")
+        assert group.get_attribute("data-sweeping") is None and max(upper_corners()) < 40
+
+
 def test_map(page, base):
     cafe = next(scene for scene in SCENES if scene["id"] == "cafe-lounge")
     page.goto(base + "?scene=" + cafe["id"])
@@ -272,8 +325,12 @@ def test_map(page, base):
       document.querySelector('#map-back').click();
       document.querySelector('.map-floor-button[data-choice="4층"]').click();
       const sheet = document.querySelector('.map-sheet[data-floor="4층"]');
-      window.mapLift = sheet.getAnimations().some(a =>
-        a.effect.getTiming().duration === 320 && a.effect.getKeyframes().length === 3);
+      window.mapLift = sheet.getAnimations().some(a => {
+        const frames = a.effect.getKeyframes();
+        if (a.effect.getTiming().duration !== 320 || frames.length !== 4) return false;
+        const [approach, settle, end] = frames.slice(1).map(f => new DOMMatrix(f.transform).f);
+        return approach > end && settle < end;
+      });
     }""")
     assert page.evaluate("window.mapLift")
     expect(page.locator("#map-title")).to_have_text("4층 관람 지점")
@@ -355,6 +412,14 @@ def test_entry_loading(page):
                 page.goto(f"http://127.0.0.1:{server.server_port}/docs/", wait_until="domcontentloaded")
                 expect(page.locator("#map-preview .floor-label")).to_have_count(5)
                 expect(page.locator("#map-preview")).to_be_visible()
+                delays = page.locator("#map-preview .map-rise").evaluate_all("""layers => layers.map(el => {
+                  const style = getComputedStyle(el);
+                  return style.animationName === 'map-assemble' ? parseFloat(style.animationDelay) : null;
+                })""")
+                if motion == "reduce":
+                    assert delays == [None] * 5
+                else:
+                    assert len(set(delays)) == 5 and delays == sorted(delays)
                 expect(page.locator("#entry-loading")).to_be_hidden()
                 catalog_gate.set()
                 expect(page.locator("#map-preview")).to_be_visible()
@@ -521,7 +586,7 @@ def main():
                 print(args.browser, browser.version, flush=True)
                 for check, params in [(test_navigation, (base,)), (test_gestures, (args.browser,)),
                                       (test_failures, (base,)), (test_fast_switch, ()), (test_floor_views, (base,)),
-                                      (test_map, (base,)), (test_entry_loading, ()), (test_qr, (base,)),
+                                      (test_map, (base,)), (test_map_motion, (base,)), (test_entry_loading, ()), (test_qr, (base,)),
                                       (test_previous_addresses, (base,))]:
                     check(page, *params)
                     print("PASS", check.__name__, flush=True)

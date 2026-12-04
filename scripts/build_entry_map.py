@@ -40,6 +40,7 @@ for i,(name,data) in enumerate(floors.items()):
     y = lower + (upper-lower)*i/max(1,len(floors)-1)
     destination = f'#map-level-{i+1}'
     attrs = f'href="{destination}" data-floor="{label}" aria-label="{label} 선택"'
+    parts.append(f'<g class="map-rise" style="--map-order:{i}">')
     parts.append(f'<a {attrs} tabindex="-1" class="map-sheet{active}" transform="matrix({-scale:.5f} 0 0 {scale:.5f} {x:.3f} {y:.3f})">')
     street = data.get("street")
     if street:
@@ -50,7 +51,7 @@ for i,(name,data) in enumerate(floors.items()):
         sprite = page.split('<svg x="-12"',1)[1].split('</svg>',1)[0]
         size = max(15,min(25,2.6*scale))/(30*scale)
         parts.append(f'<g class="map-pedestrian" transform="translate({px} {py}) scale({-size:.5f} {size:.5f})"><svg x="-12"{sprite}</svg></g>')
-    parts.append('</a>')
+    parts.append('</a></g>')
     ax,ay = data["anchor"]
     ly = height/2+((len(floors)-1)/2-i)*min(85,(height-48)/max(1,len(floors)-1))
     leaders.append(f'<path d="M{x-ax*scale:.1f} {y+ay*scale:.1f}L{label_x+1:.1f} {ly:.1f}" fill="none" stroke="#828282" stroke-width=".8"/>')
@@ -60,6 +61,7 @@ lookup = {s["id"]:s["floor"] for s in catalog["scenes"]}
 lookup.update({old:lookup[new] for old,new in catalog.get("aliases",{}).items()})
 parts.append("""<script>(() => {
   const map = document.getElementById('map-preview');
+  map.dataset.riseStarted = performance.now();
   const floors = """+json.dumps(lookup,ensure_ascii=False).replace('<',r'\u003c')+""";
   function highlight(floor) {
     for (const el of map.querySelectorAll('[data-floor]')) el.classList.toggle('is-current', el.dataset.floor === floor);
