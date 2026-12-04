@@ -119,7 +119,11 @@ export class BuildingMap {
     this.current = current;
     this.floors = [...new Set(scenes.map(scene => scene.floor))];
     this.landing = landing;
-    this.floor = landing ? current?.floor ?? null : null;
+    const preview = this.dialog.querySelector('#map-preview');
+    this.floor = this.floors.includes(preview?.dataset.choice) ? preview.dataset.choice : null;
+    this.overviewFloor = current?.floor ?? (landing && this.floors.includes('3층') ? '3층' : null);
+    this.dialog.removeAttribute('data-preview');
+    preview?.remove();
     this.updateHeader();
     if (!this.isOpen) {
       if (this.dialog.showModal) this.dialog.showModal();
@@ -308,7 +312,7 @@ export class BuildingMap {
           const y=height/2+((levels.length-1)/2-i)*step;
           const b=button(level,'map-floor-button',()=>this.showFloor(level));
           b.dataset.choice=level;
-          if (level===this.current?.floor) b.setAttribute('aria-current','true');
+          if (level===this.overviewFloor) b.setAttribute('aria-current','true');
           b.style.left=labelX+'px'; b.style.top=y+'px'; this.targets.append(b);
           const anchor = data.anchor || [data.bounds[0], (data.bounds[1] + data.bounds[3]) / 2];
           this.line(screenPoint(anchor, pose),
@@ -354,7 +358,7 @@ export class BuildingMap {
       }
       const target = pose && matrix(pose.scale,pose.x,pose.y);
       this.positionSheet(g,target,visible,moved && level===moved,Boolean(moved));
-      g.classList.toggle('is-current', level===this.current?.floor);
+      g.classList.toggle('is-current', level===this.overviewFloor);
     }
     if (!moved && oldFocus) [...this.targets.children,...this.extra.children]
       .find(b=>b.dataset.choice===oldFocus)?.focus({preventScroll:true});

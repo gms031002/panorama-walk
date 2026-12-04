@@ -1,5 +1,5 @@
 import { Panorama } from './panorama.js?v=de22950e9b';
-import { BuildingMap } from './building-map.js?v=73c2c49b09';
+import { BuildingMap } from './building-map.js?v=2786060f28';
 
 const byId = id => document.getElementById(id);
 const navigation = byId('navigation');
@@ -13,8 +13,7 @@ const entry = byId('entry-loading');
 const entryBar = byId('entry-progress');
 const entryStatus = byId('entry-status');
 const entryPercent = byId('entry-percent');
-const entryBrand = entry.querySelector('.entry-brand');
-const entryPhases = { catalog: '관람 지점 확인 중', map: '건물 지도 받는 중', download: '파노라마 받는 중', decode: '화면 준비 중' };
+const entryPhases = { download: '파노라마 받는 중', decode: '화면 준비 중' };
 const IDLE_MS = 6500;
 const sceneIdPattern = /^[a-z0-9][a-z0-9_-]*$/;
 let scenes = [];
@@ -107,7 +106,6 @@ function openPicker() {
 
 function updateEntry(phase, percent = null) {
   entry.hidden = false;
-  entryBrand.hidden = phase === 'download' || phase === 'decode';
   stage.inert = true;
   navigation.hidden = true;
   if (entryStatus.textContent !== entryPhases[phase]) entryStatus.textContent = entryPhases[phase];
@@ -135,6 +133,7 @@ function setBusy(busy) {
 }
 
 function showError(message, label, action) {
+  byId('building-map').removeAttribute('data-preview');
   setBusy(false);
   dismissEntry();
   byId('error-message').textContent = message;
@@ -285,16 +284,14 @@ function followAddress(firstVisit = false) {
 
 async function start() {
   errorCard.hidden = true;
-  updateEntry('catalog');
-  setBusy(true);
+  byId('building-map').setAttribute('data-preview', '');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const response = await fetch('./scenes.json?v=5880beeada', { signal: controller.signal, cache: 'no-cache' });
     if (!response.ok) throw new Error('목록 다운로드 오류');
     readCatalog(await response.json());
-    updateEntry('map');
-    await buildingMap.load(percent => updateEntry('map', percent));
+    await buildingMap.load();
     return followAddress(true);
   } catch {
     showError("장소 목록을 읽을 수 없습니다. 연결과 scenes.json 파일을 확인해 주세요.", "다시 시도", start);

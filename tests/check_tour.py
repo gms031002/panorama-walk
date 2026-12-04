@@ -63,10 +63,11 @@ def tap_page(page):
 
 def enter_from_map(page, scene, *, overview=False):
     expect(page.locator("#building-map")).to_be_visible()
-    if overview:
-        expect(page.locator("#map-back")).to_be_hidden()
-        page.locator(f'.map-floor-button[data-choice="{scene["floor"]}"]').tap()
-    else:
+    expect(page.locator("#map-back")).to_be_hidden()
+    if not overview:
+        expect(page.locator(".map-floor-button[aria-current]")).to_have_text(scene["floor"])
+    page.locator(f'.map-floor-button[data-choice="{scene["floor"]}"]').tap()
+    if not overview:
         expect(page.locator(".map-tag[aria-current]")).to_have_text(scene["name"])
         expect(page.locator("#map-current-label")).to_have_text("QR 위치")
     page.locator(f'.map-tag[data-choice="{scene["id"]}"]').tap()
@@ -134,7 +135,7 @@ def test_navigation(page, base):
     page.on("request", lambda req: photos.append(urlsplit(req.url).path) if "/panoramas/" in req.url else None)
     page.goto(base)
     expect(page.locator(".map-floor-button")).to_have_count(5)
-    expect(page.locator(".map-floor-button[aria-current]")).to_have_count(0)
+    expect(page.locator(".map-floor-button[aria-current]")).to_have_text("3층")
     expect(page.locator("#stage")).to_be_hidden()
     expect(page.locator("#navigation")).to_be_hidden()
     page.keyboard.press("Escape")
@@ -177,7 +178,7 @@ def test_navigation(page, base):
     loaded(page, THIRD)
     photos.clear()
     page.reload()
-    expect(page.locator(".map-tag[aria-current]")).to_have_text(THIRD["name"])
+    expect(page.locator(".map-floor-button[aria-current]")).to_have_text(THIRD["floor"])
     assert not photos
     enter_from_map(page, THIRD)
     loaded(page, THIRD)
@@ -302,6 +303,7 @@ def test_map(page, base):
     page.route("**/building-map.json*", lambda route: route.fulfill(status=503))
     page.reload()
     expect(page.locator("#map-retry")).to_be_visible()
+    page.locator("#map-extra").get_by_role("button", name=cafe["floor"], exact=True).tap()
     page.locator("#map-extra").get_by_role("button", name=cafe["name"], exact=True).tap()
     loaded(page, cafe)
     page.locator("#map-button").tap()
@@ -351,25 +353,16 @@ def test_entry_loading(page):
             Thread(target=server.serve_forever, daemon=True).start()
             try:
                 page.goto(f"http://127.0.0.1:{server.server_port}/docs/", wait_until="domcontentloaded")
-                expect(page.locator("#entry-loading")).to_be_visible()
-                expect(page.get_by_role("img", name="그림마중 미술학원 · 카페")).to_be_visible()
-                expect(page.locator("#entry-loading")).to_have_css("background-color", "rgb(2, 33, 83)")
-                page.wait_for_function("""name => {
-                  const img = document.querySelector('.entry-brand img');
-                  return img.currentSrc.endsWith('/brand/' + name) && img.complete &&
-                    img.naturalWidth === 358 && img.naturalHeight === 356;
-                }""", arg=logo_file)
-                expect(page.locator("#entry-status")).to_have_text("관람 지점 확인 중")
+                expect(page.locator("#map-preview .floor-label")).to_have_count(5)
+                expect(page.locator("#map-preview")).to_be_visible()
+                expect(page.locator("#entry-loading")).to_be_hidden()
                 catalog_gate.set()
-                expect(page.locator("#entry-status")).to_have_text("건물 지도 받는 중")
-                if known_size:
-                    expect(page.locator("#entry-progress")).to_have_attribute("aria-valuenow", "50")
-                else:
-                    expect(page.locator("#entry-progress[aria-valuenow]")).to_have_count(0)
+                expect(page.locator("#map-preview")).to_be_visible()
                 map_gate.set()
                 enter_from_map(page, FIRST, overview=True)
                 expect(page.locator("#entry-status")).to_have_text("파노라마 받는 중")
-                expect(page.locator(".entry-brand")).to_be_hidden()
+                expect(page.locator(".entry-brand")).to_be_visible()
+                page.wait_for_function("name => document.querySelector('.entry-brand img').currentSrc.endsWith(name)", arg=logo_file)
                 if known_size:
                     expect(page.locator("#entry-progress")).to_have_attribute("aria-valuenow", "50")
                     expect(page.locator("#entry-percent")).to_have_text("50%")
