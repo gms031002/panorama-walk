@@ -31,8 +31,15 @@ export async function downloadBlob(response, onProgress) {
   return new Blob(chunks, { type: response.headers.get('Content-Type') || '' });
 }
 
-async function readPhoto(path, signal, report) {
-  const response = await fetch(path, { signal });
+async function readPhoto(scene, signal, report) {
+  const night = scene.timeMode === 'night';
+  const response = await fetch(scene.panorama, { signal, cache: night ? 'no-cache' : 'default' });
+  // Some static hosts return their HTML fallback for an unregistered JPG.
+  if (night && (response.status === 404 || response.status === 410 ||
+      (response.ok && /^text\/html\b/i.test(response.headers.get('Content-Type') || '')))) {
+    await response.body?.cancel();
+    return null;
+  }
   if (!response.ok) throw new Error("사진을 불러오지 못했습니다. 파일 경로와 연결을 확인해 주세요.");
   const blob = await downloadBlob(response, report && (percent => report('download', percent)));
   report?.('decode');
@@ -89,8 +96,9 @@ export class Panorama {
   }
 
   async show(scene, signal, report) {
-    const image = await readPhoto(scene.panorama, signal, report);
+    const image = await readPhoto(scene, signal, report);
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (!image) return false;
     if (!window.libpannellum) throw new Error("360° 뷰어 파일을 불러오지 못했습니다. 페이지를 다시 열어 주세요.");
 
     // Finish any previous crossfade before allocating another GPU context.
@@ -98,8 +106,11 @@ export class Panorama {
     const element = document.createElement('div');
     element.className = 'projection';
     element.setAttribute('aria-hidden', 'true');
+    this.stage.hidden = false;
     this.stage.append(element);
-    const layer = { element, scene, yaw: scene.yaw, pitch: scene.pitch, vfov: scene.vfov, lost: false };
+    const previous = this.current;
+    const view = previous?.scene.id === scene.id && previous.scene.timeMode !== scene.timeMode ? previous : scene;
+    const layer = { element, scene, yaw: view.yaw, pitch: view.pitch, vfov: view.vfov, lost: false };
     try {
       layer.renderer = window.libpannellum.renderer(element);
       layer.renderer.init(image, 'equirectangular', false, 2 * Math.PI, Math.PI, 0, () => {}, {});
@@ -118,6 +129,7 @@ export class Panorama {
     this.retiring = this.current;
     this.current = layer;
     this.stage.dataset.scene = scene.id;
+    this.stage.dataset.timeMode = scene.timeMode;
     this.stage.setAttribute('aria-label', scene.floor + ' ' + scene.name + ' 파노라마');
     if (this.retiring && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       element.classList.add('arriving');
@@ -125,6 +137,7 @@ export class Panorama {
     } else {
       this.finishFade();
     }
+    return true;
   }
 
   finishFade() {

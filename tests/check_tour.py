@@ -553,6 +553,83 @@ def test_fast_switch(page):
     assert page.url.endswith("?scene=" + THIRD["id"])
 
 
+def test_panorama_time(page, base):
+    cafe, honors, fourth = [next(s for s in SCENES if s["id"] == key)
+                            for key in ("cafe-lounge", "honors-gallery", "shared-art-studio")]
+    requests, held = [], []
+    registered = {fourth["id"]}
+    sample = io.BytesIO()
+    Image.new("RGB", (128, 64), (30, 36, 48)).save(sample, format="JPEG")
+
+    def night_file(route):
+        key = Path(urlsplit(route.request.url).path).stem
+        if key == honors["id"]:
+            held.append(route)
+        elif key in registered:
+            route.fulfill(content_type="image/jpeg", body=sample.getvalue())
+        else:
+            route.fulfill(status=404, body="")
+
+    def record(request):
+        path = urlsplit(request.url).path
+        if "/panoramas/" in path:
+            requests.append(path.split("/panoramas/", 1)[1])
+
+    stage, notice = page.locator("#stage"), page.locator("#planned-view")
+    page.route("**/panoramas/night/*.jpg", night_file)
+    page.on("request", record)
+    try:
+        page.goto(base + "?scene=cafe-terraces")
+        expect(page.locator("#map-day")).to_be_checked()
+        page.locator('label[for="map-night"]').tap()
+        assert not requests
+        enter_from_map(page, cafe)
+        expect(notice).to_contain_text("야간 파노라마 준비 중")
+        expect(stage).to_be_hidden()
+        expect(stage).to_have_attribute("aria-busy", "false")
+        for selector in ("#entry-loading", "#spinner", "#error-card"):
+            expect(page.locator(selector)).to_be_hidden()
+        assert requests == ["night/cafe-lounge.jpg"] and page.url.endswith("?scene=cafe-lounge")
+
+        page.locator("#map-button").tap()
+        expect(page.locator("#map-night")).to_be_checked()
+        page.locator('label[for="map-day"]').tap()
+        page.locator("#map-back").tap()
+        loaded(page, cafe)
+        expect(stage).to_have_attribute("data-time-mode", "day")
+        initial = page.evaluate(CAMERA)
+        for key in ("ArrowRight", "ArrowUp", "+"):
+            stage.press(key)
+        page.wait_for_function("before => (" + CAMERA + ")().every((v,i) => Math.abs(v-before[i]) > .01)", arg=initial)
+        camera = page.evaluate(CAMERA)
+
+        registered.add(cafe["id"])
+        page.locator("#map-button").tap()
+        page.locator('label[for="map-night"]').tap()
+        assert len(requests) == 2
+        page.locator("#map-back").tap()
+        expect(stage).to_have_attribute("data-time-mode", "night")
+        loaded(page, cafe)
+        assert page.evaluate(CAMERA) == camera
+        pick(page, honors)
+        expect(stage).to_have_attribute("aria-busy", "true")
+        pick(page, fourth)
+        loaded(page, fourth)
+        assert len(held) == 1
+        held.pop().fulfill(content_type="image/jpeg", body=sample.getvalue())
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        expect(stage).to_have_attribute("data-scene", fourth["id"])
+        expect(stage).to_have_attribute("data-time-mode", "night")
+        expect(notice).to_be_hidden()
+        page.locator("#map-button").tap()
+        expect(page.locator("#map-night")).to_be_checked()
+        assert requests == ["night/cafe-lounge.jpg", cafe["panorama"].removeprefix("panoramas/"),
+                            "night/cafe-lounge.jpg", "night/honors-gallery.jpg", "night/shared-art-studio.jpg"]
+    finally:
+        page.remove_listener("request", record)
+        page.unroute("**/panoramas/night/*.jpg", night_file)
+
+
 def test_qr(page, base):
     with TemporaryDirectory() as temp:
         out = Path(temp)
@@ -606,7 +683,7 @@ def main():
                 for check, params in [(test_navigation, (base,)), (test_gestures, (args.browser,)),
                                       (test_failures, (base,)), (test_fast_switch, ()), (test_floor_views, (base,)),
                                       (test_map, (base,)), (test_map_motion, (base,)), (test_entry_loading, ()), (test_qr, (base,)),
-                                      (test_previous_addresses, (base,))]:
+                                      (test_previous_addresses, (base,)), (test_panorama_time, (base,))]:
                     check(page, *params)
                     print("PASS", check.__name__, flush=True)
                 assert not errors, errors

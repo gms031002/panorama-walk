@@ -1,4 +1,4 @@
-import { downloadBlob } from './panorama.js?v=de22950e9b';
+import { downloadBlob } from './panorama.js?v=7a8d177880';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const markerColor = 'var(--map-marker)';

@@ -1,5 +1,5 @@
-import { Panorama } from './panorama.js?v=de22950e9b';
-import { BuildingMap } from './building-map.js?v=b7d362728a';
+import { Panorama } from './panorama.js?v=7a8d177880';
+import { BuildingMap } from './building-map.js?v=5bb0921a02';
 
 const byId = id => document.getElementById(id);
 const navigation = byId('navigation');
@@ -9,6 +9,7 @@ const mapButton = byId('map-button');
 const stage = byId('stage');
 const errorCard = byId('error-card');
 const plannedNotice = byId('planned-view');
+const timeControl = byId('map-night').closest('.map-time');
 const entry = byId('entry-loading');
 const entryBar = byId('entry-progress');
 const entryStatus = byId('entry-status');
@@ -27,14 +28,25 @@ let keyboardInput = false;
 let retryAction;
 
 const panorama = new Panorama(stage, scene => {
-  if (pending || selected?.id !== scene.id) return;
+  if (pending || stage.hidden || selected?.id !== scene.id || selected.timeMode !== scene.timeMode) return;
   showError("360° 화면이 중단되었습니다.", "다시 시도", () => navigate(scene.id, 'replace', true));
 });
 const buildingMap = new BuildingMap(byId('building-map'), scene => navigate(scene.id), () => {
   if (navigation.hidden) return;
   wakeControls();
   mapButton.focus({ preventScroll: true });
+  // A map pin can close the dialog and select a different scene in the same turn.
+  queueMicrotask(() => {
+    if (buildingMap.isOpen || !selected) return;
+    const interrupted = !pending && plannedNotice.hidden && errorCard.hidden && !isShowing(selected);
+    if (interrupted || selected.timeMode !== timeControl.dataset.timeMode) navigate(selected.id, 'replace');
+  });
 });
+
+function isShowing(scene) {
+  const current = panorama.current;
+  return current && !current.lost && current.scene.id === scene.id && current.scene.timeMode === scene.timeMode;
+}
 
 function closePicker(restoreFocus = false) {
   if (picker.hidden) return;
@@ -95,7 +107,7 @@ function openPicker() {
     button.append(thumb, label);
     button.addEventListener('click', () => {
       closePicker(keyboardInput);
-      if (!active || !errorCard.hidden) navigate(scene.id);
+      if (!active || !errorCard.hidden || (!plannedNotice.hidden && selected.timeMode === 'night')) navigate(scene.id);
     });
     picker.append(button);
   }
@@ -130,6 +142,16 @@ function setBusy(busy) {
   byId('spinner').hidden = true;
   stage.setAttribute('aria-busy', String(busy));
   if (busy && entry.hidden) spinnerTimer = setTimeout(() => { byId('spinner').hidden = false; }, 240);
+}
+
+function showPlanned(scene) {
+  dismissEntry();
+  setBusy(false);
+  stage.hidden = true;
+  byId('announcement').textContent = '';
+  const notice = scene.timeMode === 'night' ? '야간 파노라마 준비 중' : '파노라마를 준비하고 있습니다.';
+  plannedNotice.textContent = scene.floor + ' ' + scene.name + ' ' + notice;
+  plannedNotice.hidden = false;
 }
 
 function showError(message, label, action) {
@@ -179,27 +201,27 @@ async function navigate(id, mode = 'push', force = false) {
   plannedNotice.hidden = true;
   stage.hidden = false;
   wakeControls();
-  const scene = scenes.find(item => item.id === id);
-  if (!scene) {
+  const place = scenes.find(item => item.id === id);
+  if (!place) {
     showError("등록되지 않은 장소 주소입니다.", "시작 장소 지도 열기", () => showEntryMap(scenes.find(item => item.id === startId)));
     return;
   }
+  const timeMode = timeControl.dataset.timeMode;
+  const photo = timeMode === 'night' ? localJpg('panoramas/night/' + place.id + '.jpg', 'panoramas/night') : place.panorama;
+  const scene = { ...place, timeMode, panorama: photo };
   updateAddress(id, mode);
   setSelection(scene);
   byId('announcement').textContent = '';
   if (scene.available === false) {
-    dismissEntry();
-    setBusy(false);
-    stage.hidden = true;
-    plannedNotice.textContent = scene.floor + ' ' + scene.name + ' 파노라마를 준비하고 있습니다.';
-    plannedNotice.hidden = false;
+    showPlanned(scene);
     return;
   }
-  if (panorama.current?.scene.id === id && !panorama.current.lost && !force) {
+  if (isShowing(scene) && !force) {
     dismissEntry();
     setBusy(false);
     return;
   }
+  if (panorama.current && panorama.current.scene.timeMode !== timeMode) stage.hidden = true;
   const controller = new AbortController();
   pending = controller;
   const atEntry = !panorama.current;
@@ -211,8 +233,9 @@ async function navigate(id, mode = 'push', force = false) {
     const report = atEntry ? (phase, percent) => {
       if (pending === controller) updateEntry(phase, percent);
     } : undefined;
-    await panorama.show(scene, controller.signal, report);
+    const ready = await panorama.show(scene, controller.signal, report);
     if (pending === controller) {
+      if (!ready) return showPlanned(scene);
       dismissEntry();
       byId('announcement').textContent = scene.floor + ', ' + scene.name;
     }
@@ -301,6 +324,12 @@ async function start() {
 }
 
 placeButton.addEventListener('click', openPicker);
+timeControl.addEventListener('change', () => {
+  if (!pending) return;
+  pending.abort();
+  pending = null;
+  setBusy(false);
+});
 mapButton.addEventListener('click', () => {
   closePicker();
   wakeControls();
