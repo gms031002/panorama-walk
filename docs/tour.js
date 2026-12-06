@@ -26,6 +26,7 @@ let idleTimer;
 let spinnerTimer;
 let keyboardInput = false;
 let retryAction;
+let returningHome = false;
 
 const panorama = new Panorama(stage, scene => {
   if (pending || stage.hidden || selected?.id !== scene.id || selected.timeMode !== scene.timeMode) return;
@@ -180,7 +181,8 @@ function updateAddress(id, mode, view = 'panorama') {
     if (history.state?.tourView === view) return;
   } else if (id === null) url.searchParams.delete('scene');
   else url.searchParams.set('scene', id);
-  const state = { ...history.state, tourView: view };
+  const tourDepth = view === 'map' ? 0 : (history.state?.tourDepth ?? 0) + Number(mode === 'push');
+  const state = { ...history.state, tourView: view, tourDepth };
   if (mode === 'push') history.pushState(state, '', url);
   else history.replaceState(state, '', url);
 }
@@ -193,10 +195,23 @@ function showEntryMap(target) {
   errorCard.hidden = true;
   plannedNotice.hidden = true;
   stage.hidden = true;
+  byId('announcement').textContent = '';
   setBusy(false);
   dismissEntry();
   updateAddress(target?.id ?? null, 'replace', 'map');
   buildingMap.open(scenes, target, { landing: true });
+}
+
+function returnHome() {
+  if (returningHome) return;
+  const steps = history.state?.tourDepth;
+  if (Number.isSafeInteger(steps) && steps > 0 && steps < history.length) {
+    // Return to the entry map even when the visitor has opened several panoramas.
+    returningHome = true;
+    history.go(-steps);
+  } else {
+    showEntryMap(null);
+  }
 }
 
 async function navigate(id, mode = 'push', force = false) {
@@ -331,6 +346,7 @@ async function start() {
 }
 
 placeButton.addEventListener('click', openPicker);
+byId('home-button').addEventListener('click', returnHome);
 timeControl.addEventListener('change', () => {
   if (!pending) return;
   pending.abort();
@@ -345,7 +361,12 @@ mapButton.addEventListener('click', () => {
 });
 byId('retry').addEventListener('click', () => retryAction?.());
 byId('return-scene').addEventListener('click', () => navigate(panorama.current.scene.id, 'replace'));
-window.addEventListener('popstate', () => { if (buildingMap.data) followAddress(); });
+window.addEventListener('popstate', () => {
+  if (returningHome) {
+    returningHome = false;
+    showEntryMap(null);
+  } else if (buildingMap.data) followAddress();
+});
 document.addEventListener('pointerdown', event => {
   keyboardInput = false;
   if (!navigation.contains(event.target)) closePicker();

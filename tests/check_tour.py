@@ -683,6 +683,51 @@ def test_exterior_overview(page, base):
         page.set_viewport_size(original)
 
 
+def test_panorama_home(page, base):
+    exterior = next(scene for scene in SCENES if scene.get("overview"))
+    home = page.get_by_role("button", name="뒤로, 건물 전체 지도로")
+    map_view = page.locator("#building-map")
+    marker = page.locator("#map-overview-button")
+
+    # A direct QR may be the visitor's first page. Keep the return inside the tour.
+    origin = base + "scenes.json"
+    page.goto(origin)
+    page.goto(base + "?utm_source=panel&scene=" + exterior["id"] + "#tour")
+    expect(home).to_be_hidden()
+    page.locator('label[for="map-night"]').tap()
+    enter_from_map(page, exterior)
+    loaded(page, exterior)
+    expect(page.locator("#stage")).to_have_attribute("data-time-mode", "night")
+    assert home.bounding_box()["width"] >= 44 and home.bounding_box()["height"] >= 44
+    home.tap()
+    expect(map_view).to_be_visible()
+    expect(map_view).to_have_attribute("data-mode", "floors")
+    expect(page.locator(".map-floor-button")).to_have_count(5)
+    expect(page.locator("#map-back")).to_be_hidden()
+    expect(page.locator("#map-night")).to_be_checked()
+    expect(page.locator("#stage")).to_be_hidden()
+    expect(home).to_be_hidden()
+    assert page.url == base + "?utm_source=panel#tour"
+
+    # Visiting several rooms must not turn the Home button into a previous-room button.
+    marker.tap()
+    loaded(page, exterior)
+    pick(page, OTHER)
+    loaded(page, OTHER)
+    pick(page, THIRD)
+    loaded(page, THIRD)
+    home.focus()
+    page.keyboard.press("Enter")
+    expect(map_view).to_be_visible()
+    expect(map_view).to_have_attribute("data-mode", "floors")
+    expect(page.locator("#map-title")).to_be_focused()
+    expect(page.locator("#map-back")).to_be_hidden()
+    expect(page.locator("#map-night")).to_be_checked()
+    assert page.url == base + "?utm_source=panel#tour"
+    page.go_back()
+    expect(page).to_have_url(origin)
+
+
 def test_qr(page, base):
     with TemporaryDirectory() as temp:
         out = Path(temp)
@@ -737,7 +782,7 @@ def main():
                                       (test_failures, (base,)), (test_fast_switch, ()), (test_floor_views, (base,)),
                                       (test_map, (base,)), (test_map_motion, (base,)), (test_entry_loading, ()), (test_qr, (base,)),
                                       (test_previous_addresses, (base,)), (test_panorama_time, (base,)),
-                                      (test_exterior_overview, (base,))]:
+                                      (test_exterior_overview, (base,)), (test_panorama_home, (base,))]:
                     check(page, *params)
                     print("PASS", check.__name__, flush=True)
                 assert not errors, errors

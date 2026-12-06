@@ -7,10 +7,10 @@
   <title>360° 공간 관람</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css?v=3304478b81">
-  <link rel="stylesheet" href="./map.css?v=b866ccd0ce">
+  <link rel="stylesheet" href="./map.css?v=d6e1c0699a">
   <script defer src="./map-world.js?v=196416d4c2"></script>
   <script defer src="./vendor/pannellum/pannellum.js"></script>
-  <script type="module" src="./tour.js?v=366fb3cf80"></script>
+  <script type="module" src="./tour.js?v=a3f81cf53b"></script>
 </head>
 <body>
   <main id="tour" aria-label="360도 건축 공간 관람">
@@ -46,6 +46,10 @@
     <nav id="navigation" aria-label="관람 위치" hidden>
       <div id="picker" class="picker" role="group" hidden></div>
       <div class="dock">
+        <button id="home-button" class="map-control" type="button" aria-label="뒤로, 건물 전체 지도로" aria-controls="building-map" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="m15 4-8 8 8 8"/></svg>
+          <span>뒤로</span>
+        </button>
         <button id="place-button" class="place-control" type="button" aria-controls="picker" aria-expanded="false">
           <span id="place-image" class="thumb" aria-hidden="true"></span>
           <span class="control-text"><span class="caption"><span id="floor-name"></span> · 뷰</span><strong id="place-name"></strong></span>

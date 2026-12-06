@@ -17,7 +17,9 @@
 }
 @media (max-width: 390px) {
   .dock { gap: 2px; }
+  .dock .map-control { min-width: 44px; }
   .dock .place-control { gap: 6px; padding-inline-end: 8px; }
+  .dock .control-text strong { white-space: normal; overflow-wrap: anywhere; }
   .dock .grid-icon { display: none; }
 }
 #building-map {
