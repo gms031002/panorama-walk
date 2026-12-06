@@ -1,5 +1,5 @@
-import { Panorama } from './panorama.js?v=7a8d177880';
-import { BuildingMap } from './building-map.js?v=5bb0921a02';
+import { Panorama } from './panorama.js?v=dd764a163d';
+import { BuildingMap } from './building-map.js?v=9c81d6c909';
 
 const byId = id => document.getElementById(id);
 const navigation = byId('navigation');
@@ -72,8 +72,14 @@ function setThumbnail(container, scene) {
   const image = new Image();
   image.alt = '';
   image.decoding = 'async';
-  image.addEventListener('error', () => image.remove(), { once: true });
-  image.src = scene.thumbnail;
+  const night = timeControl.dataset.timeMode === 'night';
+  image.addEventListener('error', () => {
+    if (night) {
+      image.addEventListener('error', () => image.remove(), { once: true });
+      image.src = scene.thumbnail;
+    } else image.remove();
+  }, { once: true });
+  image.src = night ? 'thumbs/night/' + scene.id + '.jpg' : scene.thumbnail;
   container.append(image);
 }
 
@@ -81,7 +87,8 @@ function setSelection(scene) {
   selected = scene;
   byId('floor-name').textContent = scene.floor;
   byId('place-name').textContent = scene.name;
-  placeButton.setAttribute('aria-label', scene.floor + ' 뷰 선택, 현재 ' + scene.name);
+  placeButton.disabled = Boolean(scene.overview);
+  placeButton.setAttribute('aria-label', scene.overview ? '현재 건물 전경' : scene.floor + ' 뷰 선택, 현재 ' + scene.name);
   setThumbnail(byId('place-image'), scene);
   navigation.hidden = !entry.hidden;
 }
@@ -311,7 +318,7 @@ async function start() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch('./scenes.json?v=5880beeada', { signal: controller.signal, cache: 'no-cache' });
+    const response = await fetch('./scenes.json?v=c04d4d9732', { signal: controller.signal, cache: 'no-cache' });
     if (!response.ok) throw new Error('목록 다운로드 오류');
     readCatalog(await response.json());
     await buildingMap.load();

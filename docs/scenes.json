@@ -72,11 +72,11 @@
       "panorama": "panoramas/c07-v45-drawing-studio.jpg",
       "thumbnail": "thumbs/c07-v45-drawing-studio.jpg",
       "yaw": 0,
-      "pitch": -3.2,
+      "pitch": -2.5,
       "vfov": 80,
       "mapPosition": [
-        -0.888,
-        4.605
+        -1.082,
+        -0.48
       ]
     },
     {
@@ -86,11 +86,11 @@
       "panorama": "panoramas/c07-v45-painting-studio.jpg",
       "thumbnail": "thumbs/c07-v45-painting-studio.jpg",
       "yaw": 0,
-      "pitch": -4.5,
+      "pitch": -2.0,
       "vfov": 82,
       "mapPosition": [
-        -6.828,
-        4.431
+        -6.851,
+        -0.459
       ]
     },
     {
@@ -122,6 +122,20 @@
       ]
     },
     {
+      "id": "fourth-floor-void",
+      "name": "보이드",
+      "floor": "4층",
+      "panorama": "panoramas/fourth-floor-void.jpg",
+      "thumbnail": "thumbs/fourth-floor-void.jpg",
+      "yaw": 0,
+      "pitch": 22.4,
+      "vfov": 82,
+      "mapPosition": [
+        -9.646,
+        -5.854
+      ]
+    },
+    {
       "id": "advanced-studio",
       "name": "심화 실기·전시",
       "floor": "5층",
@@ -148,6 +162,36 @@
         -1.1,
         0.985
       ]
+    },
+    {
+      "id": "gallery-additional-view",
+      "name": "심화 전시실 추가뷰",
+      "floor": "5층",
+      "panorama": "panoramas/gallery-additional-view.jpg",
+      "thumbnail": "thumbs/gallery-additional-view.jpg",
+      "yaw": 0,
+      "pitch": -23.5,
+      "vfov": 82,
+      "mapPosition": [
+        -3.708,
+        -5.321
+      ]
+    },
+    {
+      "id": "exterior-overview",
+      "name": "전경",
+      "floor": "외부",
+      "overview": true,
+      "panorama": "panoramas/exterior-overview.jpg",
+      "thumbnail": "thumbs/exterior-overview.jpg",
+      "yaw": 0,
+      "pitch": 0.0,
+      "vfov": 84,
+      "mapPosition": [
+        -30.0,
+        -35.0
+      ],
+      "mapHeading": 50.0
     }
   ]
 }

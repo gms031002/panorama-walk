@@ -33,7 +33,7 @@ export async function downloadBlob(response, onProgress) {
 
 async function readPhoto(scene, signal, report) {
   const night = scene.timeMode === 'night';
-  const response = await fetch(scene.panorama, { signal, cache: night ? 'no-cache' : 'default' });
+  const response = await fetch(scene.panorama, { signal, cache: 'no-cache' });
   // Some static hosts return their HTML fallback for an unregistered JPG.
   if (night && (response.status === 404 || response.status === 410 ||
       (response.ok && /^text\/html\b/i.test(response.headers.get('Content-Type') || '')))) {

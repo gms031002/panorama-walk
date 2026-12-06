@@ -64,6 +64,11 @@ def tap_page(page):
 def enter_from_map(page, scene, *, overview=False):
     expect(page.locator("#building-map")).to_be_visible()
     expect(page.locator("#map-back")).to_be_hidden()
+    if scene.get("overview"):
+        target = page.get_by_role("button", name="건물 전경 관람")
+        expect(target).to_have_attribute("aria-current", "location")
+        target.tap()
+        return
     if not overview:
         expect(page.locator(".map-floor-button[aria-current]")).to_have_text(scene["floor"])
     page.locator(f'.map-floor-button[data-choice="{scene["floor"]}"]').tap()
@@ -87,7 +92,8 @@ def pick(page, scene):
 def test_floor_views(page, base):
     groups = {}
     for scene in SCENES:
-        groups.setdefault(scene["floor"], []).append(scene)
+        if not scene.get("overview"):
+            groups.setdefault(scene["floor"], []).append(scene)
     assert list(groups) == ["1층", "2층", "3층", "4층", "5층"]
     assert [s["name"] for s in groups["1층"]] == ["주차장", "건물 입구"]
     assert [s["name"] for s in groups["2층"]] == ["카페", "명예 전시장"]
@@ -630,6 +636,53 @@ def test_panorama_time(page, base):
         page.unroute("**/panoramas/night/*.jpg", night_file)
 
 
+def test_exterior_overview(page, base):
+    exterior = next(s for s in SCENES if s.get("overview"))
+    stage = page.locator("#stage")
+    marker = page.locator("#map-overview-button")
+
+    # A tap on the first-paint map must survive the handoff to the interactive map.
+    held = []
+    page.route("**/scenes.json*", lambda route: held.append(route))
+    try:
+        page.goto(base, wait_until="domcontentloaded")
+        page.locator('label[for="map-night"]').tap()
+        page.locator("#map-preview .entry-overview text").tap()
+        expect(page.locator("#map-preview")).to_have_attribute("data-visit", exterior["id"])
+        assert len(held) == 1
+        held[0].continue_()
+        loaded(page, exterior)
+        expect(stage).to_have_attribute("data-time-mode", "night")
+        expect(page.locator("#place-image img")).to_have_attribute("src", "thumbs/night/" + exterior["id"] + ".jpg")
+    finally:
+        page.unroute("**/scenes.json*")
+
+    original = page.viewport_size
+    try:
+        for size in ({"width": 320, "height": 568}, {"width": 740, "height": 360}):
+            page.set_viewport_size(size)
+            page.goto(base + "?scene=" + exterior["id"])
+            expect(marker).to_have_attribute("aria-current", "location")
+            expect(page.locator(".map-floor-button")).to_have_count(5)
+            assert marker.evaluate("""b => {
+              const r = b.getBoundingClientRect(), x = r.x + r.width/2, y = r.y + r.height/2;
+              return r.height >= 44 && b.contains(document.elementFromPoint(x,y)) &&
+                ![...document.querySelectorAll('.map-floor-button')].some(f => {
+                  const p = f.getBoundingClientRect();
+                  return r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top;
+                });
+            }""")
+            page.locator('.map-floor-button[data-choice="4층"]').tap()
+            expect(marker).to_be_hidden()
+            expect(page.locator('.map-tag[data-choice="fourth-floor-void"]')).to_be_visible()
+            page.locator("#map-back").tap()
+            marker.tap()
+            loaded(page, exterior)
+            expect(stage).to_have_attribute("data-time-mode", "day")
+    finally:
+        page.set_viewport_size(original)
+
+
 def test_qr(page, base):
     with TemporaryDirectory() as temp:
         out = Path(temp)
@@ -683,7 +736,8 @@ def main():
                 for check, params in [(test_navigation, (base,)), (test_gestures, (args.browser,)),
                                       (test_failures, (base,)), (test_fast_switch, ()), (test_floor_views, (base,)),
                                       (test_map, (base,)), (test_map_motion, (base,)), (test_entry_loading, ()), (test_qr, (base,)),
-                                      (test_previous_addresses, (base,)), (test_panorama_time, (base,))]:
+                                      (test_previous_addresses, (base,)), (test_panorama_time, (base,)),
+                                      (test_exterior_overview, (base,))]:
                     check(page, *params)
                     print("PASS", check.__name__, flush=True)
                 assert not errors, errors

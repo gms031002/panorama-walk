@@ -90,6 +90,11 @@
 #building-map[data-preview] #map-drawing, #building-map[data-preview] #map-message { visibility: hidden; }
 #map-preview { position: relative; display: block; width: 100%; height: 100%; }
 #map-preview a { cursor: pointer; text-decoration: none; }
+#map-preview .entry-overview { color: var(--map-marker); }
+#map-preview .entry-overview rect { fill: var(--map-chip); stroke: var(--chip-border); }
+#map-preview .entry-overview circle { fill: none; stroke: currentColor; stroke-width: 2px; }
+#map-preview .entry-overview[aria-current] circle { fill: currentColor; }
+#map-preview .entry-overview text { fill: var(--chip-ink); font: 570 14px system-ui, sans-serif; }
 #map-preview .floor-label rect { fill: var(--map-chip); stroke: var(--chip-border); }
 #map-preview .floor-label text { fill: var(--chip-ink); font: 570 14px sans-serif; }
 #map-preview .floor-label.is-current rect { fill: var(--chip-active); stroke: var(--chip-active); }
@@ -295,6 +300,47 @@ label[for="map-night"] { --icon-away: calc(1 - var(--night-fraction)); }
   overflow-wrap: anywhere;
 }
 .map-tag[aria-current] span { color: var(--marker-ink); background: var(--map-marker); }
+#map-overview-button {
+  position: absolute;
+  transform: translate(-14px, -50%);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--map-marker);
+  cursor: pointer;
+}
+.overview-cone {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  left: -8px;
+  bottom: 50%;
+  transform-origin: 50% 100%;
+  transform: rotate(var(--bearing, 0rad));
+  pointer-events: none;
+}
+#map-overview-button span {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--chip-border);
+  border-radius: 2rem;
+  padding: 5px 10px 5px 8px;
+  background: var(--map-chip);
+  color: var(--chip-ink);
+  font-size: .875rem;
+  font-weight: 570;
+}
+#map-overview-button i {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--map-marker);
+  border-radius: 50%;
+}
+#map-overview-button[aria-current] i { background: var(--map-marker); }
+.place-control:disabled .grid-icon { display: none; }
 .map-pin { cursor: pointer; }
 #map-message {
   position: absolute;

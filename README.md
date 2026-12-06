@@ -16,28 +16,31 @@
 
 전체 지도에는 층을 펼쳐 놓은 흑백 도면과 간단한 가구 배치가 보인다. 층을 선택하면 해당 도면이 부드럽게 확대된다. 채운 원은 현재 뷰, 빈 원은 다른 뷰다. 지도 하단 왼쪽 **뒤로**를 누르면 층 상세에서 건물 전체로 돌아간다. 파노라마에서 지도를 열었을 때는 전체 지도에서 한 번 더 눌러 보던 시야로 돌아갈 수 있다. 모든 층의 도형·가구·관람 위치는 좌우로 반전한 투영을 공유한다. 이름표와 층 버튼은 바로 읽을 수 있다. 건물 전체와 1층 상세에서 옅은 도로와 보도가 건물 앞 모서리를 따라 지도 끝까지 이어진다. 작은 보행자는 건물 앞 보도를 왕복한다. ‘동작 줄이기’를 켜면 보행자가 정지하고 층이 즉시 전환된다. [지도 표시와 이동](docs/building-map.js)
 
-층 외곽과 벽·계단은 C07 모델의 Datasmith 자료 `C07_Community_38/current.udatasmith`를, 가구 배치와 관람 위치는 `C07_Interior_Furniture_and_Elevators_2026-12-05.tm`과 그 안에 배치한 가구 모델을 기준으로 작성했다. 아래 표의 파노라마 이름이 지도 지점에 대응한다. 도로는 같은 모델에 배치된 차도, 보도와 연석을 바탕으로 그렸다. C07 외부 모델 내보내기 파일의 보도·연석 형상은 `vehicle_placement.udatasmith` 9119행과 9127행, 건물 쪽 차도·차선·분리대 형상은 14319~14423행에서 확인할 수 있다. 지도에서는 사용자가 빨간 선으로 표시한 1층 전면 모서리에 보도 안쪽 경계를 맞추고, 모델에서 읽은 도로 단면과 차선 간격을 화면 가장자리까지 이어 그렸다. 현장 실측과 주변 도로망은 조사 범위 밖이다. [층별 도형과 1층 도로](docs/building-map.json) · [관람 위치](docs/scenes.json)
+층 외곽과 벽·계단은 C07 모델의 Datasmith 자료 `C07_Community_38/current.udatasmith`를, 가구 배치는 `C07_Interior_Furniture_and_Elevators_2026-12-05.tm`과 그 안에 배치한 가구 모델을 기준으로 작성했다. 관람 지점은 아래 표에 적힌 촬영 카메라의 평면 좌표를 사용한다. 도로는 같은 모델에 배치된 차도, 보도와 연석을 바탕으로 그렸다. C07 외부 모델 내보내기 파일의 보도·연석 형상은 `vehicle_placement.udatasmith` 9119행과 9127행, 건물 쪽 차도·차선·분리대 형상은 14319~14423행에서 확인할 수 있다. 지도에서는 사용자가 빨간 선으로 표시한 1층 전면 모서리에 보도 안쪽 경계를 맞추고, 모델에서 읽은 도로 단면과 차선 간격을 화면 가장자리까지 이어 그렸다. 현장 실측과 주변 도로망은 조사 범위 밖이다. [층별 도형과 1층 도로](docs/building-map.json) · [관람 위치](docs/scenes.json)
 
-| 층 | 뷰 | 촬영 기준이 된 저장 뷰 또는 평면 | Twinmotion 파노라마 |
+## 낮·밤 파노라마와 전경
+
+전체 지도에서 건물 앞 **전경**을 누르면 선택한 시간대의 외관이 열린다. 점 위의 옅은 부채꼴은 카메라가 바라보는 방향이다. 먼 외부 촬영 위치는 전면 보도 가까이에 표시한다. 보이드와 심화 전시실 추가뷰는 각각 4층·5층을 골라 들어간다. [전경 진입 주소](https://gms031002.github.io/panorama-walk/?scene=exterior-overview)
+
+촬영 모델은 작업 폴더의 `C07-twinmotion-exports/C07_Studio_Grid_Windows_and_Tour_2026-12-07.tm`이다. 각 장소의 낮과 밤은 같은 위치와 방향에서 촬영했다. 시간대 표기가 있는 저장 뷰를 우선했고, 한쪽 시간대만 있는 곳은 모델에 저장된 낮 또는 밤의 하늘과 노출 설정을 같은 카메라에 적용했다. 회화실과 소묘실의 외벽에는 기존 기둥 사이로 격자 통창이 들어갔다. [웹 촬영 위치와 초기 시야](docs/scenes.json)
+
+| 위치 | 관람 지점 | Twinmotion 기준 뷰 | 장소 ID |
 | --- | --- | --- | --- |
-| 1층 | [주차장](https://gms031002.github.io/panorama-walk/?scene=parking) | v45 이미지 `주차장` | `360_parking` |
-| 1층 | [건물 입구](https://gms031002.github.io/panorama-walk/?scene=entrance) | v45 이미지 `건물 입구` | `360_entrance` |
-| 2층 | [카페](https://gms031002.github.io/panorama-walk/?scene=cafe-lounge) | v45 이미지 `카페` | `360_cafe-lounge` |
-| 2층 | [명예 전시장](https://gms031002.github.io/panorama-walk/?scene=honors-gallery) | v45 이미지 `전시장` | `360_honors-gallery` |
-| 3층 | [소묘실](https://gms031002.github.io/panorama-walk/?scene=drawing-studio) | v45 이미지 `소묘실`, 평면 뷰 374088의 실 374899 | `360_drawing-studio` |
-| 3층 | [회화실](https://gms031002.github.io/panorama-walk/?scene=painting-studio) | v45 이미지 `회화실`, 같은 평면의 실 374900 | `360_painting-studio` |
-| 4층 | [공동 미술 작업실](https://gms031002.github.io/panorama-walk/?scene=shared-art-studio) | 평면 뷰 369901의 커뮤니티홀, 공동 작업대 앞 | `4F_Community_Tables` |
-| 4층 | [외부공간](https://gms031002.github.io/panorama-walk/?scene=open-terrace) | 평면 뷰 369901의 외부공간, 중정 계단 앞 목재 데크 | `Panorama11` |
-| 5층 | [심화 실기·전시](https://gms031002.github.io/panorama-walk/?scene=advanced-studio) | 평면 뷰 369911의 실 378005, 창가 전시 구역 | `5F_Gallery_Window` |
-| 5층 | [디지털 디자인실](https://gms031002.github.io/panorama-walk/?scene=digital-design-studio) | 같은 평면의 실 378006, 작업석 전체를 보는 지점 | `5F_Digital_Overview` |
+| 1층 | [주차장](https://gms031002.github.io/panorama-walk/?scene=parking) | `주차장(night)` | `parking` |
+| 1층 | [건물 입구](https://gms031002.github.io/panorama-walk/?scene=entrance) | `건물 입구(night)` | `entrance` |
+| 2층 | [카페](https://gms031002.github.io/panorama-walk/?scene=cafe-lounge) | `카페(night)` | `cafe-lounge` |
+| 2층 | [명예 전시장](https://gms031002.github.io/panorama-walk/?scene=honors-gallery) | `전시장(night)` | `honors-gallery` |
+| 3층 | [소묘실](https://gms031002.github.io/panorama-walk/?scene=drawing-studio) | `소묘실(Day)` | `drawing-studio` |
+| 3층 | [회화실](https://gms031002.github.io/panorama-walk/?scene=painting-studio) | `회화실(DAY)` | `painting-studio` |
+| 4층 | [공동 미술 작업실](https://gms031002.github.io/panorama-walk/?scene=shared-art-studio) | `4F_Community_Tables` | `shared-art-studio` |
+| 4층 | [외부공간](https://gms031002.github.io/panorama-walk/?scene=open-terrace) | `Panorama11` | `open-terrace` |
+| 4층 | [보이드](https://gms031002.github.io/panorama-walk/?scene=fourth-floor-void) | `4층 보이드뷰(Day)` | `fourth-floor-void` |
+| 5층 | [심화 실기·전시](https://gms031002.github.io/panorama-walk/?scene=advanced-studio) | `5F_Gallery_Window` | `advanced-studio` |
+| 5층 | [디지털 디자인실](https://gms031002.github.io/panorama-walk/?scene=digital-design-studio) | `5F_Digital_Overview` | `digital-design-studio` |
+| 5층 | [심화 전시실 추가뷰](https://gms031002.github.io/panorama-walk/?scene=gallery-additional-view) | `5층 추가뷰(Day)` | `gallery-additional-view` |
+| 외부 | [전경](https://gms031002.github.io/panorama-walk/?scene=exterior-overview) | `전경 뷰 (day)` | `exterior-overview` |
 
-1~3층의 촬영 기준은 `C07_Painting_Studio_v45.tm`의 **Media → Image**에 저장된 여섯 뷰다. 관람용 사본 `C07_v45_1-3F_Panoramas.tm`의 **Media → Panorama**에서 표의 이름을 찾을 수 있다. 각각 저장된 카메라 위치와 조명으로 출력했고, 웹에서 처음 보이는 방향은 원본 뷰와 대조했다. 기존 패널 QR은 같은 층과 장소로 연결된다. [장소별 파일·시야 설정](docs/scenes.json)
-
-4층 외부공간 사진은 `C07_4F_Terrace_Railing_2026-12-04.tm`의 **Media → Panorama**에서 4096×2048로 출력했다. 외부공간(`Panorama11`)에서 중정 계단 쪽을 보면 석재 기둥 양옆으로 데크 가장자리의 난간이 이어진다. 바닥 부재 464761의 끝선을 따라 기존 계단 난간 450138의 가로대와 상단 난간 450160의 브론즈 손스침 단면을 적용했다. [4층 사진과 초기 시야 설정](docs/scenes.json)
-
-4층 커뮤니티홀과 5층 두 실은 `C07_Interior_Furniture_and_Elevators_2026-12-05.tm`에서 출력한 4096×2048 전체 구면 사진이다. 작업 폴더 `C07-twinmotion-exports/interior-furniture-and-elevators-20261205/`에 위 표의 미디어와 이름이 같은 원본 PNG가 있다. 지도 핀은 해당 모델에 저장된 세 카메라의 평면 위치를 사용한다. [장소별 사진·시선·지도 좌표](docs/scenes.json)
-
-4층은 공동 작업대와 새 의자가 보이는 방향으로 시작한다. 패널의 ‘공동 미술 작업실’이 이 커뮤니티홀을 가리킨다. 5층 전시실에서는 석재 전시대의 조형물과 회화가, 디자인실에서는 모니터와 회전의자가 놓인 작업석이 먼저 보인다. [커뮤니티홀 사진](docs/panoramas/c07-4f-community-tables-20261205.jpg) · [심화 전시실 사진](docs/panoramas/c07-5f-gallery-window-20261205.jpg) · [디지털 디자인실 사진](docs/panoramas/c07-5f-digital-overview-20261205.jpg)
+Twinmotion의 **Media → Panorama**에서 `DAY_<장소 ID>`와 `NIGHT_<장소 ID>`를 찾을 수 있다. 원본 PNG는 `C07-twinmotion-exports/day-night-360-20261207/`에 있다. 웹에서 사진을 교체할 때는 낮 JPG를 기존 장소 목록에 적힌 경로에, 밤 JPG를 `docs/panoramas/night/<장소 ID>.jpg`에 넣는다. 야간 썸네일은 `docs/thumbs/night/<장소 ID>.jpg`에 둔다. [장소별 낮 사진 경로](docs/scenes.json) · [야간 사진](docs/panoramas/night)
 
 ## 첫 접속 화면
 
