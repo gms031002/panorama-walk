@@ -164,8 +164,10 @@ def test_navigation(page, base):
     shot = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
     assert max(ImageStat.Stat(shot.crop((30, 60, 350, 640))).stddev) > 18
     expect(page.locator("#navigation")).to_be_hidden(timeout=11000)
+    expect(page.get_by_role("radiogroup", name="파노라마 시간대")).to_be_hidden()
     tap_page(page)
     expect(page.locator("#navigation")).to_be_visible()
+    expect(page.get_by_role("radiogroup", name="파노라마 시간대")).to_be_visible()
     page.evaluate("""() => {
       window.fadeLayers = 0;
       document.querySelector('#stage').addEventListener('animationstart', event => {
@@ -195,6 +197,12 @@ def test_navigation(page, base):
         page.wait_for_function("([w,h]) => { const stage = document.querySelector('#stage'); "
                                "return stage.clientWidth === w && stage.clientHeight === h; }", arg=[w, h])
         assert page.locator("#stage canvas").last.bounding_box()["width"] == w
+        time_button = page.locator('#navigation label[for="map-night"]')
+        bounds = time_button.bounding_box()
+        assert bounds["y"] < h / 4 and bounds["x"] > w / 2
+        assert bounds["width"] >= 44 and bounds["height"] >= 44
+        assert time_button.evaluate("el => { const r = el.getBoundingClientRect(); return "
+                                    "el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)); }")
         for selector in ("#floor-name", "#place-name"):
             assert page.locator(selector).evaluate("el => el.clientWidth + 1 >= el.scrollWidth"), selector
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
@@ -636,6 +644,84 @@ def test_panorama_time(page, base):
         page.unroute("**/panoramas/night/*.jpg", night_file)
 
 
+def test_viewer_time_switch(page, base):
+    exterior = next(scene for scene in SCENES if scene.get("overview"))
+    room = next(scene for scene in SCENES if scene["id"] == "fourth-floor-void")
+    stage = page.locator("#stage")
+    viewer_time = page.get_by_role("radiogroup", name="파노라마 시간대")
+    night = viewer_time.locator('label[for="map-night"]')
+    day = viewer_time.locator('label[for="map-day"]')
+    requests = []
+
+    def record(request):
+        path = urlsplit(request.url).path
+        if "/panoramas/" in path:
+            requests.append("panoramas/" + path.split("/panoramas/", 1)[1])
+
+    page.on("request", record)
+    try:
+        page.goto(base + "?utm_source=panel&scene=" + exterior["id"])
+        enter_from_map(page, exterior)
+        loaded(page, exterior)
+        address = page.url
+        history_length = page.evaluate("history.length")
+        initial = page.evaluate(CAMERA)
+        for key in ("ArrowRight", "ArrowUp", "+"):
+            stage.press(key)
+        page.wait_for_function("before => (" + CAMERA + ")().every((v,i) => Math.abs(v-before[i]) > .01)", arg=initial)
+        camera = page.evaluate(CAMERA)
+
+        night.tap()
+        expect(stage).to_have_attribute("data-time-mode", "night")
+        loaded(page, exterior)
+        expect(page.locator("#place-image img")).to_have_attribute("src", "thumbs/night/" + exterior["id"] + ".jpg")
+        assert page.evaluate(CAMERA) == camera
+        night.tap()
+        assert requests == [exterior["panorama"], "panoramas/night/" + exterior["id"] + ".jpg"]
+        assert page.url == address and page.evaluate("history.length") == history_length
+
+        page.locator("#map-button").tap()
+        expect(page.get_by_role("radiogroup", name="지도 시간대").get_by_role("radio", name="밤")).to_be_checked()
+        expect(page.locator("#building-map")).to_have_attribute("data-night-ink", "")
+        page.locator('.map-floor-button').get_by_text(room["floor"], exact=True).tap()
+        page.locator('.map-tag').get_by_text(room["name"], exact=True).tap()
+        loaded(page, room)
+        expect(stage).to_have_attribute("data-time-mode", "night")
+        day.tap()
+        expect(stage).to_have_attribute("data-time-mode", "day")
+        loaded(page, room)
+        expect(page.locator("#place-image img")).to_have_attribute("src", room["thumbnail"])
+
+        # Reversing a pending switch keeps the existing projection active.
+        held = []
+        pattern = "**/panoramas/night/" + room["id"] + ".jpg"
+        page.route(pattern, lambda route: held.append(route))
+        try:
+            with page.expect_request(pattern):
+                night.tap()
+            expect(stage).to_have_attribute("aria-busy", "true")
+            expect(stage).to_be_visible()
+            day.tap()
+            loaded(page, room)
+            held.pop().fulfill(status=404, body="")
+            expect(stage).to_have_attribute("data-time-mode", "day")
+            expect(page.locator("#planned-view")).to_be_hidden()
+            with page.expect_request(pattern):
+                night.tap()
+            held.pop().fulfill(status=404, body="")
+            expect(page.locator("#planned-view")).to_contain_text("야간 파노라마 준비 중")
+            day.tap()
+            loaded(page, room)
+            expect(stage).to_be_visible()
+            expect(page.locator("#planned-view")).to_be_hidden()
+        finally:
+            page.unroute(pattern)
+        page.locator("#home-button").tap()
+        expect(page.get_by_role("radiogroup", name="지도 시간대").get_by_role("radio", name="낮")).to_be_checked()
+    finally:
+        page.remove_listener("request", record)
+
+
 def test_exterior_overview(page, base):
     exterior = next(s for s in SCENES if s.get("overview"))
     stage = page.locator("#stage")
@@ -781,7 +867,7 @@ def main():
                 for check, params in [(test_navigation, (base,)), (test_gestures, (args.browser,)),
                                       (test_failures, (base,)), (test_fast_switch, ()), (test_floor_views, (base,)),
                                       (test_map, (base,)), (test_map_motion, (base,)), (test_entry_loading, ()), (test_qr, (base,)),
-                                      (test_previous_addresses, (base,)), (test_panorama_time, (base,)),
+                                      (test_previous_addresses, (base,)), (test_panorama_time, (base,)), (test_viewer_time_switch, (base,)),
                                       (test_exterior_overview, (base,)), (test_panorama_home, (base,))]:
                     check(page, *params)
                     print("PASS", check.__name__, flush=True)

@@ -9,7 +9,9 @@ const mapButton = byId('map-button');
 const stage = byId('stage');
 const errorCard = byId('error-card');
 const plannedNotice = byId('planned-view');
-const timeControl = byId('map-night').closest('.map-time');
+const nightChoice = byId('map-night');
+const timeControl = nightChoice.closest('.map-time');
+const mapToolbar = timeControl.parentElement;
 const entry = byId('entry-loading');
 const entryBar = byId('entry-progress');
 const entryStatus = byId('entry-status');
@@ -34,15 +36,31 @@ const panorama = new Panorama(stage, scene => {
 });
 const buildingMap = new BuildingMap(byId('building-map'), scene => navigate(scene.id), () => {
   if (navigation.hidden) return;
+  moveTimeControl(navigation);
   wakeControls();
   mapButton.focus({ preventScroll: true });
   // A map pin can close the dialog and select a different scene in the same turn.
   queueMicrotask(() => {
     if (buildingMap.isOpen || !selected) return;
     const interrupted = !pending && plannedNotice.hidden && errorCard.hidden && !isShowing(selected);
-    if (interrupted || selected.timeMode !== timeControl.dataset.timeMode) navigate(selected.id, 'replace');
+    if (interrupted || selected.timeMode !== currentTimeMode()) navigate(selected.id, 'replace');
   });
 });
+
+function currentTimeMode() {
+  return nightChoice.checked ? 'night' : 'day';
+}
+
+function moveTimeControl(host) {
+  if (timeControl.parentElement === host) return;
+  timeControl.setAttribute('aria-label', host === navigation ? '파노라마 시간대' : '지도 시간대');
+  host.append(timeControl);
+}
+
+function openMap(target, landing = false) {
+  moveTimeControl(mapToolbar);
+  buildingMap.open(scenes, target, { landing });
+}
 
 function isShowing(scene) {
   const current = panorama.current;
@@ -73,7 +91,7 @@ function setThumbnail(container, scene) {
   const image = new Image();
   image.alt = '';
   image.decoding = 'async';
-  const night = timeControl.dataset.timeMode === 'night';
+  const night = nightChoice.checked;
   image.addEventListener('error', () => {
     if (night) {
       image.addEventListener('error', () => image.remove(), { once: true });
@@ -86,6 +104,7 @@ function setThumbnail(container, scene) {
 
 function setSelection(scene) {
   selected = scene;
+  moveTimeControl(navigation);
   byId('floor-name').textContent = scene.floor;
   byId('place-name').textContent = scene.name;
   placeButton.disabled = Boolean(scene.overview);
@@ -199,7 +218,7 @@ function showEntryMap(target) {
   setBusy(false);
   dismissEntry();
   updateAddress(target?.id ?? null, 'replace', 'map');
-  buildingMap.open(scenes, target, { landing: true });
+  openMap(target, true);
 }
 
 function returnHome() {
@@ -228,7 +247,7 @@ async function navigate(id, mode = 'push', force = false) {
     showError("등록되지 않은 장소 주소입니다.", "시작 장소 지도 열기", () => showEntryMap(scenes.find(item => item.id === startId)));
     return;
   }
-  const timeMode = timeControl.dataset.timeMode;
+  const timeMode = currentTimeMode();
   const photo = timeMode === 'night' ? localJpg('panoramas/night/' + place.id + '.jpg', 'panoramas/night') : place.panorama;
   const scene = { ...place, timeMode, panorama: photo };
   updateAddress(id, mode);
@@ -243,7 +262,8 @@ async function navigate(id, mode = 'push', force = false) {
     setBusy(false);
     return;
   }
-  if (panorama.current && panorama.current.scene.timeMode !== timeMode) stage.hidden = true;
+  const previous = panorama.current?.scene;
+  if (previous && previous.id !== id && previous.timeMode !== timeMode) stage.hidden = true;
   const controller = new AbortController();
   pending = controller;
   const atEntry = !panorama.current;
@@ -348,6 +368,10 @@ async function start() {
 placeButton.addEventListener('click', openPicker);
 byId('home-button').addEventListener('click', returnHome);
 timeControl.addEventListener('change', () => {
+  if (timeControl.parentElement === navigation && selected) {
+    navigate(selected.id, 'replace');
+    return;
+  }
   if (!pending) return;
   pending.abort();
   pending = null;
@@ -357,7 +381,7 @@ mapButton.addEventListener('click', () => {
   closePicker();
   wakeControls();
   const visible = !stage.hidden && panorama.current && !panorama.current.lost;
-  buildingMap.open(scenes, visible ? panorama.current.scene : selected);
+  openMap(visible ? panorama.current.scene : selected);
 });
 byId('retry').addEventListener('click', () => retryAction?.());
 byId('return-scene').addEventListener('click', () => navigate(panorama.current.scene.id, 'replace'));

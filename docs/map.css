@@ -22,18 +22,20 @@
   .dock .control-text strong { white-space: normal; overflow-wrap: anywhere; }
   .dock .grid-icon { display: none; }
 }
-#building-map {
-  --map-marker: #a4472d;
-  --map-line: #828282;
-  --map-paper: #f7f7f7;
+#building-map, #navigation .map-time {
   --map-ink: #242624;
-  --map-chip: #f7f7f7;
   --chip-ink: #414441;
-  --chip-border: #a6a6a6;
   --chip-active: #303330;
   --chip-on-active: #fff;
   --control-track: #e7e7e5;
   --control-edge: #d5d5d2;
+}
+#building-map {
+  --map-marker: #a4472d;
+  --map-line: #828282;
+  --map-paper: #f7f7f7;
+  --map-chip: #f7f7f7;
+  --chip-border: #a6a6a6;
   --marker-ink: #fff;
   --slab-lit: #f4f2eb;
   --slab-shade: #dbdedb;
@@ -75,15 +77,17 @@
   isolation: isolate;
   z-index: 5;
 }
-#building-map[data-night-ink] {
+#building-map[data-night-ink], #navigation .map-time[data-time-mode="night"] {
   --map-ink: #edf1f3;
-  --map-chip: #1b2127;
   --chip-ink: #e2e8eb;
-  --chip-border: #78848d;
   --chip-active: #e5ebed;
   --chip-on-active: #192027;
   --control-track: #252c33;
   --control-edge: #46515c;
+}
+#building-map[data-night-ink] {
+  --map-chip: #1b2127;
+  --chip-border: #78848d;
   --map-marker: #a8d8e4;
   --marker-ink: #13252b;
 }
@@ -128,6 +132,12 @@
   border-radius: 999px;
   background: var(--control-track);
   box-shadow: inset 0 0 0 1px var(--control-edge);
+}
+#navigation .map-time {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  box-shadow: var(--shadow), inset 0 0 0 1px var(--control-edge);
 }
 .map-time label {
   position: relative;

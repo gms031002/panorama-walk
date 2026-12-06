@@ -88,14 +88,13 @@ button:focus-visible { outline: 3px solid #4789dd; outline-offset: 2px; }
   width: max-content;
   max-width: calc(100% - max(12px, env(safe-area-inset-left, 0px)) - max(12px, env(safe-area-inset-right, 0px)));
   margin-inline: auto;
-  transition: opacity 240ms ease, transform 240ms ease, visibility 0s;
+  transition: opacity 240ms ease, visibility 0s;
 }
 #navigation[data-idle] {
   opacity: 0;
   visibility: hidden;
-  transform: translateY(8px);
   pointer-events: none;
-  transition: opacity 240ms ease, transform 240ms ease, visibility 0s 240ms;
+  transition: opacity 240ms ease, visibility 0s 240ms;
 }
 .dock {
   display: flex;
@@ -107,7 +106,9 @@ button:focus-visible { outline: 3px solid #4789dd; outline-offset: 2px; }
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--shadow);
+  transition: transform 240ms ease;
 }
+#navigation[data-idle] .dock { transform: translateY(8px); }
 .dock button {
   display: flex;
   align-items: center;
@@ -253,5 +254,5 @@ button:focus-visible { outline: 3px solid #4789dd; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .projection.arriving, .spinner { animation: none; }
   #entry-progress:not([aria-valuenow]) .entry-fill { animation: none; margin-inline: auto; }
-  #navigation, #navigation[data-idle] { transition: none; }
+  #navigation, #navigation[data-idle], .dock { transition: none; }
 }

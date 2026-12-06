@@ -147,7 +147,7 @@
     if (next === timeMode) return;
     timeMode = next;
     cancelAnimationFrame(frame);
-    if (matchMedia(motion.media).matches) return finish();
+    if (!map.contains(controls) || matchMedia(motion.media).matches) return finish();
     controls.dataset.timeMode = next;
     controls.setAttribute('data-orbiting', '');
     lastTick = performance.now();
