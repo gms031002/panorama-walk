@@ -76,6 +76,12 @@ py -m http.server 8000 --bind 0.0.0.0 --directory docs
 2. 저장소의 **Settings → Pages → Build and deployment**에서 **Deploy from a branch**를 선택하고 `main`, `/docs`로 저장한다. 같은 브랜치에서 사이트 파일을 갱신하면 재배포된다. [GitHub 공식 배포 안내](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site#publishing-from-a-branch)
 3. Pages의 **Visit site**에서 기본 주소와 `?scene=장소ID` 주소를 연다. 관람에 필요한 코드는 정적 HTML·CSS·JavaScript이며 별도 빌드, 백엔드, 데이터베이스가 필요하지 않다. [현재 공개 저장소](https://github.com/gms031002/panorama-walk)
 
+## 비공개 방문 통계
+
+Umami Cloud의 개인 계정에서 `gms031002.github.io`를 등록하고 공유 링크를 비워 둔다. 발급된 **Website ID**를 [관람 페이지](docs/index.html)의 `data-umami-website-id`에 넣어 배포하면 집계가 시작된다. 빈 값은 집계를 끈다. PC에서 같은 계정으로 로그인하면 기간별 방문자 추정치와 방문 횟수를 볼 수 있다. [대시보드](https://cloud.umami.is/) · [공유 설정](https://docs.umami.is/docs/enable-share-url)
+
+공개 사이트가 열릴 때 관람 페이지 경로를 한 번 전송한다. 층·장소·낮밤 이동은 추가 전송을 일으키지 않는다. 로컬 미리보기, 브라우저의 추적 거부 설정, 통계 서버의 응답은 관람 동작에 영향을 주지 않는다. [Umami 수집 API](https://docs.umami.is/docs/api/sending-stats)
+
 ## 설계 패널용 QR
 
 현재 공개 주소용 ZIP에는 열 곳의 인쇄용 SVG, 미리보기용 PNG와 층·뷰·주소 대응표가 들어 있다. [패널용 QR 10개 다운로드](https://gms031002.github.io/panorama-walk/downloads/panorama-panel-qr.zip)
