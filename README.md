@@ -78,7 +78,7 @@ py -m http.server 8000 --bind 0.0.0.0 --directory docs
 
 ## 비공개 방문 통계
 
-Umami Cloud의 개인 계정에서 `gms031002.github.io`를 등록하고 공유 링크를 비워 둔다. 발급된 **Website ID**를 [관람 페이지](docs/index.html)의 `data-umami-website-id`에 넣어 배포하면 집계가 시작된다. 빈 값은 집계를 끈다. PC에서 같은 계정으로 로그인하면 기간별 방문자 추정치와 방문 횟수를 볼 수 있다. [대시보드](https://cloud.umami.is/) · [공유 설정](https://docs.umami.is/docs/enable-share-url)
+공개 사이트는 Umami Cloud의 개인 계정에 등록되어 있다. 소유자 PC에서 **그림마중 방문 통계** 바로가기를 열어 로그인하면 기간별 방문자 추정치와 방문 횟수를 볼 수 있다. 공유 링크는 비어 있다. 집계를 끄려면 [관람 페이지](docs/index.html)의 `data-umami-website-id`를 비우고 배포한다. [Umami 공유 설정](https://docs.umami.is/docs/enable-share-url)
 
 공개 사이트가 열릴 때 관람 페이지 경로를 한 번 전송한다. 층·장소·낮밤 이동은 추가 전송을 일으키지 않는다. 로컬 미리보기, 브라우저의 추적 거부 설정, 통계 서버의 응답은 관람 동작에 영향을 주지 않는다. [Umami 수집 API](https://docs.umami.is/docs/api/sending-stats)
 
